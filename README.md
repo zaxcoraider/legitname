@@ -168,10 +168,10 @@ The contract rejects senders without an Agent ID, so every successful transactio
 
 ```bash
 cd backend && npm install
-REGISTRY=<LegitnameRegistry address> ETHERSCAN_API_KEY=<your key> npx tsx scripts/count-users.ts --names
+REGISTRY=<LegitnameRegistry address> FROM_BLOCK=<deploy block> npx tsx scripts/count-users.ts --names
 ```
 
-It lists every successful transaction sent to the contract, keeps unique senders, checks each one against the Agent ID registry (`balanceOf`), and counts those whose first transaction falls inside the hackathon Submission Period (2026-11-18 08:00 → 2026-12-09 08:00 UTC). Without an explorer key it falls back to recent event logs from a public RPC.
+It reads the contract's events from a BNB Chain RPC (use an archive/full-history RPC for old blocks), confirms each transaction's sender, keeps unique senders, checks each one against the Agent ID registry (`balanceOf`), and counts those whose first transaction falls inside the hackathon Submission Period (2026-11-18 08:00 → 2026-12-09 08:00 UTC). With a paid Etherscan V2 plan (`ETHERSCAN_API_KEY`) it can use the explorer's full transaction list instead.
 
 ## Agent ID contract used
 

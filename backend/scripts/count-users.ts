@@ -5,7 +5,8 @@
 // Usage:
 //   REGISTRY=0x... npx tsx scripts/count-users.ts [--names]
 // Optional env:
-//   ETHERSCAN_API_KEY  full history via the Etherscan V2 API (chainid 56). Recommended.
+//   ETHERSCAN_API_KEY  full history via the Etherscan V2 API (chainid 56). Needs a paid plan for BNB
+//                      Chain; on the free plan the script falls back to RPC event logs automatically.
 //   BSC_RPC_URL        default https://bsc-rpc.publicnode.com
 //   FROM_BLOCK         first block to scan when using RPC logs (default: latest - 200000)
 import { createPublicClient, http, parseAbi, type Address, type Hex } from "viem";
@@ -79,7 +80,14 @@ async function fromLogs(): Promise<SentTx[]> {
 
 const key = process.env.ETHERSCAN_API_KEY;
 console.log(`Registry ${REGISTRY}\nSource: ${key ? "Etherscan V2 API (full history)" : "RPC event logs (recent blocks only; set ETHERSCAN_API_KEY for full history)"}`);
-const txs = key ? await fromExplorer(key) : await fromLogs();
+let txs: SentTx[];
+try {
+  txs = key ? await fromExplorer(key) : await fromLogs();
+} catch (e) {
+  // Etherscan's free plan doesn't cover BNB Chain transaction history: fall back to event logs.
+  console.log(`Explorer unavailable (${(e as Error).message.slice(0, 80)}). Falling back to RPC event logs.`);
+  txs = await fromLogs();
+}
 
 const firstBySender = new Map<string, SentTx>();
 for (const t of txs.sort((a, b) => (a.block < b.block ? -1 : 1))) {
