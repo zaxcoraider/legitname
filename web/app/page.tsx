@@ -1,56 +1,75 @@
 import Link from "next/link";
 import { Checker } from "../components/Checker";
 import { Stats } from "../components/Stats";
+import { TypeLoop } from "../components/TypeLoop";
+import { Reveal, Item, Rise, Spotlight } from "../components/Motion";
 import { BOT, PANIC_AMOUNT, CLEAR_AMOUNT } from "../lib/config";
 
 export default function Home() {
   return (
     <>
       <section className="hero">
-        <h1>Is this really bob.ai?</h1>
+        <Spotlight />
+        <p className="tag">verification for Agent ID · BNB Chain</p>
+        <h1 className="typing" aria-label="Is this really bob.ai?">
+          <span aria-hidden="true"><TypeLoop prefix="Is this really " words={["bob.ai", "your-admin.ai", "gangfun.ai", "legitname.ai"]} suffix="?" /></span>
+          <span className="cursor" aria-hidden="true" />
+        </h1>
         <p className="lede">
           Paste the Telegram, X or GitHub account, website, or Agent ID that&apos;s talking to you.
-          legitname tells you if it truly belongs to that name.
+          legitname checks it on-chain and tells you <strong>if it truly belongs to that name</strong>.
         </p>
-        <Checker />
+        <Rise>
+          <Checker />
+        </Rise>
         <Stats />
       </section>
 
-      <section className="section">
-        <h2>Prove your accounts are yours</h2>
-        <p>
-          Fake admins copy your photo and name. Once your accounts are linked to your Agent ID, anyone can check in
-          seconds which one is really you, and which one is a copy.
-        </p>
-        <ol className="steps">
-          <li><strong>Open @{BOT} on Telegram</strong>Send <span className="code">/verify yourname</span>.</li>
-          <li><strong>Send the tiny amount it shows</strong>Use Binance AI Pro, from the wallet that holds your Agent ID. It comes straight back; you only pay a few cents of gas.</li>
-          <li><strong>Done</strong>Your Telegram shows a check mark for <span className="code">yourname.ai</span>. Add GitHub or your website the same way.</li>
+      <Reveal as="section" className="section">
+        <Item as="h2"><span className="c">01</span>Prove your accounts are yours</Item>
+        <Item as="p">
+          Fake admins copy your photo and your name. Link your accounts to your Agent ID once, and anyone can see in
+          seconds which one is <strong>really you</strong>.
+        </Item>
+        <ol className="steps row">
+          <Item as="li"><strong>Message @{BOT}</strong>Send <span className="code">/verify yourname</span> on Telegram.</Item>
+          <Item as="li"><strong>Send the tiny amount it shows</strong>From your Agent ID wallet with Binance AI Pro. It comes straight back.</Item>
+          <Item as="li"><strong>You&apos;re verified</strong>Your Telegram shows a check mark for <span className="code">yourname.ai</span>, on-chain.</Item>
         </ol>
-        <p><Link className="btn" href="/verify">See the full guide</Link></p>
-      </section>
+        <Item className="actions">
+          <Link className="btn" href="/verify">Get verified</Link>
+          <a className="btn ghost" href={`https://t.me/${BOT}`}>Open @{BOT}</a>
+        </Item>
+      </Reveal>
 
-      <section className="section split">
-        <div>
-          <h2>Hacked? Warn everyone at once</h2>
+      <Reveal as="section" className="section split">
+        <Item className="panel red">
+          <h2><span className="c">!!</span>Hacked? Warn everyone</h2>
           <p>
-            Send <span className="code">{PANIC_AMOUNT} BNB</span> to legitname from your Agent ID wallet. Anyone who checks your
-            name sees a red warning straight away, and so does any app or AI agent that reads it.
+            Send <span className="code">{PANIC_AMOUNT} BNB</span> from your Agent ID wallet. Your name shows
+            <strong style={{ color: "var(--fake)" }}> COMPROMISED</strong> to every person, app and AI agent that checks it, instantly.
           </p>
           <p>
-            To clear it, send <span className="code">{CLEAR_AMOUNT} BNB</span>. It clears after 72 hours, so a thief can&apos;t
-            quietly undo your warning.
+            Clear it with <span className="code">{CLEAR_AMOUNT} BNB</span>. It takes 72 hours, so a thief can&apos;t quietly undo your warning.
           </p>
-        </div>
-        <div>
-          <h2>Run a project or a group?</h2>
+        </Item>
+        <Item className="panel">
+          <h2><span className="c">&gt;_</span>For projects</h2>
           <p>
-            Verify your team&apos;s accounts and your website, then add @{BOT} to your group. Members can reply to any message
-            with <span className="code">/check</span> to see if that &ldquo;admin&rdquo; is real.
+            Verify your team&apos;s accounts and website. Add @{BOT} to your group: members reply
+            <span className="code">/check</span> to any &ldquo;admin&rdquo; and see the truth.
           </p>
-          <p>It&apos;s free, and there&apos;s no token.</p>
-        </div>
-      </section>
+          <p>Someone claims a lookalike of your name, like <span className="code">yourname0.ai</span>? You get an alert.</p>
+        </Item>
+      </Reveal>
+
+      <Reveal as="section" className="section">
+        <Item as="h2"><span className="c">//</span>Built for AI agents too</Item>
+        <Item as="p">
+          Agents read legitname before they send money to a <strong>name.ai</strong>: compromised names and lookalikes are
+          stopped and shown to you first. Open source, on-chain, free.
+        </Item>
+      </Reveal>
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { API_URL } from "../lib/config";
+import { CountUp } from "./Motion";
 
 /** Live count of Agent ID holders who have used legitname (from the backend's chain index). */
 export function Stats() {
@@ -12,8 +13,8 @@ export function Stats() {
   if (!s || s.holders === 0) return null;
   return (
     <p className="stats">
-      <strong>{s.holders}</strong> Agent ID {s.holders === 1 ? "holder has" : "holders have"} used legitname
-      {s.links ? <>, with <strong>{s.links}</strong> verified {s.links === 1 ? "account" : "accounts"}</> : null}.
+      <strong><CountUp to={s.holders} /></strong> Agent ID {s.holders === 1 ? "holder has" : "holders have"} used legitname
+      {s.links ? <>, with <strong><CountUp to={s.links} /></strong> verified {s.links === 1 ? "account" : "accounts"}</> : null}.
       {" "}Every one is a transaction on BNB Chain you can check.
     </p>
   );

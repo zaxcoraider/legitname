@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Schibsted_Grotesk, Saira_Stencil } from "next/font/google";
+import { Geist, Martian_Mono } from "next/font/google";
+import { ChainStatus } from "../components/ChainStatus";
+import { MotionRoot } from "../components/Motion";
 import "./globals.css";
 
-const body = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-body", display: "swap" });
-const stamp = Saira_Stencil({ subsets: ["latin"], weight: "700", variable: "--font-stamp", display: "swap" });
+const body = Geist({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const mono = Martian_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap", axes: ["wdth"] });
 
 export const metadata: Metadata = {
   title: "legitname: is this really bob.ai?",
@@ -12,30 +14,33 @@ export const metadata: Metadata = {
     "Check if a Telegram, X, GitHub account or website really belongs to an Agent ID (.ai name). Spot fake admins in seconds.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#05090a" };
 
-function Seal() {
+function Mark() {
   return (
-    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-      <circle cx="14" cy="14" r="12.5" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="2.2 1.6" />
-      <circle cx="14" cy="14" r="8.5" fill="currentColor" />
-      <path d="M10.2 14.3l2.6 2.6 5-5.4" fill="none" stroke="var(--paper)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg className="mark" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="19" height="19" rx="4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M6.5 11.2l3 3 6-6.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${body.variable} ${stamp.variable}`}>
+    <html lang="en" className={`${body.variable} ${mono.variable}`}>
       <body>
-        <div className="wrap">
-          <header className="top">
-            <Link href="/" className="brand"><Seal />legitname</Link>
+        <MotionRoot>
+        <header className="statusbar">
+          <div className="wrap">
+            <Link href="/" className="brand"><Mark />legitname</Link>
+            <ChainStatus />
             <nav aria-label="Main">
               <Link href="/verify">Get verified</Link>
               <Link href="/safety">Safety</Link>
             </nav>
-          </header>
+          </div>
+        </header>
+        <div className="wrap">
           <main>{children}</main>
           <footer className="foot">
             <p>legitname is an independent, open-source project built on Agent ID. It is not run by Binance or SPACE ID.</p>
@@ -43,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <p><Link href="/safety">Owner powers, risks and how it works</Link></p>
           </footer>
         </div>
+        </MotionRoot>
       </body>
     </html>
   );

@@ -1,29 +1,70 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API_URL } from "../lib/config";
 import type { CheckResult } from "../lib/types";
 import { ResultDoc } from "./ResultDoc";
+
+const BOOT: [string, string][] = [
+  ["connecting to BNB Chain", "ok"],
+  ["agent id registry 0x60B9…022F", "ok"],
+  ["legitname registry", "ok"],
+  ["ready. paste a @username, link or name.ai", ""],
+];
+const DEMO = ["@admin_support_help", "legitname.ai", "x.com/gangfun_official", "t.me/binance_helpdesk", "github.com/bob-dev"];
+
+function useReducedMotion() {
+  const [r, setR] = useState(false);
+  useEffect(() => setR(window.matchMedia("(prefers-reduced-motion: reduce)").matches), []);
+  return r;
+}
 
 export function Checker({ initial, autoRun }: { initial?: string; autoRun?: boolean }) {
   const [q, setQ] = useState(initial ?? "");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<CheckResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [boot, setBoot] = useState(0);
+  const [ph, setPh] = useState("");
+  const [touched, setTouched] = useState(!!initial);
+  const reduced = useReducedMotion();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // one-time boot sequence
+  useEffect(() => {
+    if (reduced) { setBoot(BOOT.length); return; }
+    let n = 0;
+    const id = setInterval(() => { n++; setBoot(n); if (n >= BOOT.length) clearInterval(id); }, 260);
+    return () => clearInterval(id);
+  }, [reduced]);
+
+  // animated placeholder until the user touches the input
+  useEffect(() => {
+    if (touched || reduced) { setPh("@username, link, or bob.ai"); return; }
+    let i = 0, shown = 0, hold = 0, erase = false;
+    const id = setInterval(() => {
+      const w = DEMO[i % DEMO.length]!;
+      if (!erase) { shown++; if (shown >= w.length) { erase = true; hold = 26; } }
+      else if (hold > 0) hold--;
+      else { shown--; if (shown <= 0) { erase = false; i++; } }
+      setPh(w.slice(0, Math.max(shown, 0)));
+    }, 60);
+    return () => clearInterval(id);
+  }, [touched, reduced]);
 
   async function run(query: string) {
     const v = query.trim();
-    if (!v) return;
+    if (!v) { inputRef.current?.focus(); return; }
     setBusy(true);
     setErr(null);
+    setRes(null);
     try {
       const r = await fetch(`${API_URL}/check?q=${encodeURIComponent(v)}`);
-      if (r.status === 429) throw new Error("Too many checks in a minute. Wait a moment and try again.");
-      if (!r.ok) throw new Error("The checker didn't answer. Try again in a moment.");
+      if (r.status === 429) throw new Error("rate limit: too many checks in a minute. wait a moment.");
+      if (!r.ok) throw new Error("the checker didn't answer. try again in a moment.");
       setRes((await r.json()) as CheckResult);
     } catch (e) {
-      setRes(null);
-      setErr(e instanceof TypeError ? "Can't reach the checker right now. Check your connection and try again." : (e as Error).message);
+      setErr(e instanceof TypeError ? "can't reach the checker right now. check your connection and try again." : (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -34,31 +75,47 @@ export function Checker({ initial, autoRun }: { initial?: string; autoRun?: bool
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const example = (v: string) => { setQ(v); void run(v); };
+  const example = (v: string) => { setTouched(true); setQ(v); void run(v); };
 
   return (
-    <div>
-      <form className="check" onSubmit={(e) => { e.preventDefault(); void run(q); }} role="search">
-        <label htmlFor="q" className="sr-only" style={{ position: "absolute", left: -9999 }}>Username, link or name.ai</label>
-        <input
-          id="q"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="@username, link, or bob.ai"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          inputMode="url"
-          enterKeyHint="search"
-        />
-        <button className="btn" type="submit" disabled={busy}>{busy ? "Checking…" : "Check"}</button>
-      </form>
-      <p className="examples">
-        Try <button type="button" onClick={() => example("legitname.ai")}>legitname.ai</button> or{" "}
-        <button type="button" onClick={() => example("@admin_support_help")}>@admin_support_help</button>
-      </p>
-      {err && <p className="error" role="alert">{err}</p>}
-      {res && <ResultDoc r={res} />}
+    <div className="term">
+      <div className="term-bar" aria-hidden="true">
+        <i /><i /><i /><span>legitname: check</span><span className="right">bsc · mainnet</span>
+      </div>
+      <div className="term-body">
+        {!initial && (
+          <div className="out" style={{ marginTop: 0, borderTop: 0, paddingTop: 0, marginBottom: 14 }} aria-hidden="true">
+            {BOOT.slice(0, boot).map(([l, ok]) => (
+              <p key={l} className="line sys boot"><span>&gt; {l}</span>{ok && <><i aria-hidden="true" /><b>{ok}</b></>}</p>
+            ))}
+          </div>
+        )}
+        <form className="prompt" onSubmit={(e) => { e.preventDefault(); void run(q); }} role="search">
+          <label htmlFor="q">$ check</label>
+          <input
+            ref={inputRef}
+            id="q"
+            value={q}
+            onChange={(e) => { setTouched(true); setQ(e.target.value); }}
+            onFocus={() => setTouched(true)}
+            placeholder={ph}
+            aria-label="Username, link or name.ai to check"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            inputMode="url"
+            enterKeyHint="search"
+          />
+          <button className="run" type="submit" disabled={busy}>{busy ? "…" : "run"}</button>
+        </form>
+        <p className="hints">
+          try <button type="button" onClick={() => example("legitname.ai")}>legitname.ai</button> ·{" "}
+          <button type="button" onClick={() => example("@admin_support_help")}>@admin_support_help</button>
+        </p>
+        {busy && <div className="out"><p className="line sys">&gt; reading BNB Chain…</p></div>}
+        {err && <p className="error" role="alert">&gt; error: {err}</p>}
+        {res && <ResultDoc r={res} />}
+      </div>
     </div>
   );
 }
