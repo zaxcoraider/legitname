@@ -2,12 +2,11 @@ import Link from "next/link";
 import { Checker } from "../components/Checker";
 import { Stats } from "../components/Stats";
 import { TypeLoop } from "../components/TypeLoop";
-import { Reveal, Item, Rise, Spotlight } from "../components/Motion";
+import { Reveal, Item, Rise } from "../components/Motion";
 import { FakeVsReal } from "../components/FakeVsReal";
 import { Scramble } from "../components/Scramble";
 import { ActivityLog } from "../components/ActivityLog";
 import { LiveScout } from "../components/LiveScout";
-import { Tilt } from "../components/Tilt";
 import { HowItWorks } from "../components/HowItWorks";
 import { BOT, PANIC_AMOUNT, CLEAR_AMOUNT } from "../lib/config";
 
@@ -15,7 +14,6 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <Spotlight />
         <div className="hero-head">
           <div>
             <p className="tag">verification for Agent ID · BNB Chain</p>
@@ -31,9 +29,7 @@ export default function Home() {
           <div className="hero-scout"><LiveScout size={260} /></div>
         </div>
         <Rise>
-          <Tilt>
-            <Checker />
-          </Tilt>
+          <Checker />
         </Rise>
         <Stats />
       </section>
