@@ -2,7 +2,7 @@
 // keccak256(utf8("<platform>:<accountId>")).
 import { keccak256, toBytes } from "viem";
 
-export const PLATFORMS = ["telegram", "github", "web", "x"] as const;
+export const PLATFORMS = ["telegram", "github", "web", "x", "tgbot"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
 export function isPlatform(p: string): p is Platform {
@@ -22,6 +22,12 @@ export function normalizeAccount(platform: Platform, raw: string): string {
       v = v.split(/[/?#]/)[0] ?? "";
       if (!/^[a-z0-9_-]{1,39}$/.test(v)) throw new Error(`Invalid ${platform} username`);
       return v;
+    case "tgbot": {
+      v = v.replace(/^@/, "").replace(/^https?:\/\//, "").replace(/^(t\.me|telegram\.me)\//, "");
+      v = v.split(/[/?#]/)[0] ?? "";
+      if (!/^[a-z][a-z0-9_]{3,30}bot$/.test(v)) throw new Error("Invalid Telegram bot username (it must end in 'bot')");
+      return v;
+    }
     case "web": {
       v = v.replace(/^https?:\/\//, "").split(/[/?#]/)[0] ?? "";
       v = v.replace(/^www\./, "").replace(/\.$/, "");

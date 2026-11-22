@@ -148,7 +148,7 @@ describe("verification flow", () => {
 
   it("github: needs both the ping and the published proof", async () => {
     const r = await svc.startSession({ handle: "bob", platform: "github", accountRaw: "bob-dev", accountLabel: "bob-dev", chatId: "111" });
-    expect(r.proof).toMatch(/^legitname-verify=bob\.ai:[0-9a-f]{12}$/);
+    expect(r.proof).toBe("legitname-verify=bob.ai");
     await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
     expect(chain.links).toHaveLength(0);
     proofOk = true;
@@ -321,5 +321,44 @@ describe("bot faces", async () => {
     expect(moodOf({ status: "not_linked", query: "bob.ai", handle: "bob" })).toBe("normal");
     expect(moodOf({ status: "no_such_name", query: "zz.ai", handle: "zz" })).toBe("alarmed");
     expect(moodOf({ status: "bad_query", query: "!!" })).toBeNull();
+  });
+});
+
+describe("X and Telegram bot proofs", async () => {
+  const { bioHasProof, tmeAboutHasProof } = await import("../src/proofs.js");
+  const proof = "legitname-verify=bob.ai";
+  it("X: bio must contain the proof and belong to that handle", () => {
+    expect(bioHasProof({ user: { screen_name: "BobAgent", description: `AI agent. ${proof}` } }, "bobagent", proof)).toBe(true);
+    expect(bioHasProof({ user: { screen_name: "Imposter", description: proof } }, "bobagent", proof)).toBe(false);
+    expect(bioHasProof({ user: { screen_name: "bobagent", description: "no proof" } }, "bobagent", proof)).toBe(false);
+    expect(bioHasProof({ code: 404 }, "bobagent", proof)).toBe(false);
+  });
+  it("Telegram bot: About text must contain the proof, and the page must be that bot", () => {
+    const page = (about: string, name = "bob_agent_bot", button = "Start Bot") =>
+      `<meta property="og:description" content="${about}"><a class="tgme_action_button_new shine" href="tg://resolve?domain=${name}">${button}</a>`;
+    expect(tmeAboutHasProof(page(`Hi &amp; welcome ${proof}`), "bob_agent_bot", proof)).toBe(true);
+    expect(tmeAboutHasProof(page(proof, "bob_agent_bot", "Send Message"), "bob_agent_bot", proof)).toBe(false); // a person, not a bot
+    expect(tmeAboutHasProof(page(proof, "other_bot"), "bob_agent_bot", proof)).toBe(false);
+    expect(tmeAboutHasProof(page("no proof"), "bob_agent_bot", proof)).toBe(false);
+  });
+  it("normalizes bot usernames and routes @..._bot checks to bots", async () => {
+    const { normalizeAccount } = await import("../src/links.js");
+    const { parseQuery } = await import("../src/service.js");
+    expect(normalizeAccount("tgbot", "https://t.me/Bob_Agent_Bot")).toBe("bob_agent_bot");
+    expect(() => normalizeAccount("tgbot", "@bobagent")).toThrow();
+    expect(parseQuery("@bob_agent_bot")).toMatchObject({ platforms: ["tgbot", "telegram"] });
+  });
+});
+
+describe("proof matching", async () => {
+  const { hasProof } = await import("../src/proofs.js");
+  it("matches the exact handle only", () => {
+    const p = "legitname-verify=bob.ai";
+    expect(hasProof("AI agent. legitname-verify=bob.ai", p)).toBe(true);
+    expect(hasProof("legitname-verify=bob.ai:old123", p)).toBe(true); // older format still counts
+    expect(hasProof("legitname-verify=bob.aix", p)).toBe(false);
+    expect(hasProof("xlegitname-verify=bob.ai", p)).toBe(false);
+    expect(hasProof("legitname-verify=notbob.ai", p)).toBe(false);
+    expect(hasProof("nothing here", p)).toBe(false);
   });
 });

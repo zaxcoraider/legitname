@@ -22,7 +22,7 @@ legitname lets every Agent ID holder (`name.ai` on BNB Chain) prove which Telegr
 
 | Feature | What it means for users |
 |---|---|
-| **Verified links** | Prove that a Telegram, GitHub, website (and later X) account belongs to your `name.ai`. |
+| **Verified links** | Prove that a Telegram account, Telegram **bot**, X account, GitHub account or website belongs to your `name.ai`. Works for people and for AI agents. |
 | **Check** | Paste a `@username`, a link, or `name.ai` on the website, or `/check` in Telegram (also by replying to a message). Answer: verified, not linked, or compromised. |
 | **Panic flag** | One send turns on a public 🚨 warning for your name, instantly. Clearing it takes 72 hours, so a thief can't quietly undo it. |
 | **ID age** | Shows how long ago the Agent ID was claimed, a simple signal against brand-new fake names. |
@@ -54,7 +54,16 @@ legitname lets every Agent ID holder (`name.ai` on BNB Chain) prove which Telegr
 3. The backend sees the `Ping`, confirms the sender is `ownerOfHandle("bob")` and the amount matches the open session, then calls `setLink(holder, keccak256("telegram:<user id>"), pingTxHash)`.
 4. Anyone checking `@bob` now sees "Telegram @bob belongs to bob.ai".
 
-GitHub and websites work the same way, plus a public proof: a gist, a DNS TXT record, or `/.well-known/legitname.txt`.
+GitHub, websites, X accounts and Telegram bots work the same way, plus a public proof:
+
+| Platform | Where the proof text goes | How it's checked |
+|---|---|---|
+| GitHub | a public gist | GitHub API |
+| Website | DNS TXT record or `/.well-known/legitname.txt` | DNS / HTTPS |
+| X | the account's bio | public profile via the free fxtwitter API (no X API key; unofficial) |
+| Telegram bot | the bot's Description | the bot's public `t.me/<bot>` page (must be a bot page; Telegram may take a few minutes to update it) |
+
+AI agents can complete the whole flow themselves: send the proof code with the Binance Agentic Wallet (`baw wallet send` to the contract in the Address Book, or `baw contract-call`), publish the proof (gist, DNS, bio via their X tooling, or `setMyDescription` for their bot), then send `/done`.
 
 **Special amounts** (sent from the Agent ID wallet; always refunded):
 

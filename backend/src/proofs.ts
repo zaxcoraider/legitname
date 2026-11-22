@@ -2,7 +2,18 @@
 import { resolveTxt } from "node:dns/promises";
 import type { Platform } from "./links.js";
 
-export const proofText = (handle: string, token: string) => `legitname-verify=${handle}.ai:${token}`;
+/**
+ * The text an account publishes to say "I belong to <handle>.ai". It's the same every time (no random
+ * part): the wallet side is proven by the on-chain Ping, and only the account's owner can publish this
+ * text, so a nonce adds nothing. A fixed text also survives platform caches and can stay up as a backlink.
+ */
+export const proofText = (handle: string) => `legitname-verify=${handle}.ai`;
+
+/** True when `blob` contains the proof for exactly this handle (not bob.aix, not notbob.ai). */
+export function hasProof(blob: string, proof: string): boolean {
+  const esc = proof.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9.-])${esc}(?![a-z0-9])`, "i").test(blob);
+}
 
 export interface Proofs {
   /** True when `proofText` is visibly published by the account. Telegram never needs this. */
@@ -22,6 +33,25 @@ async function fetchText(url: string, maxBytes = 20_000): Promise<string | null>
   }
 }
 
+/** X: the proof must be in the account's public bio (read via the public fxtwitter API, no key). */
+export function bioHasProof(json: unknown, user: string, text: string): boolean {
+  const u = (json as { user?: { screen_name?: string; description?: string } })?.user;
+  if (!u || u.screen_name?.toLowerCase() !== user) return false;
+  return hasProof(u.description ?? "", text);
+}
+
+const decode = (s: string) =>
+  s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+
+/** Telegram bot: the proof must be in the bot's Description, shown on its public t.me page. */
+export function tmeAboutHasProof(html: string, bot: string, text: string): boolean {
+  const m = html.match(/<meta property="og:description" content="([^"]*)"/);
+  const about = m ? decode(m[1]!) : "";
+  // Only bot pages have a "Start Bot" button pointing at the bot itself.
+  const startBot = new RegExp(`href="tg://resolve\\?domain=${bot}"[^>]*>\\s*Start Bot`, "i").test(html);
+  return startBot && hasProof(about, text);
+}
+
 export const liveProofs: Proofs = {
   async check(platform, accountId, text) {
     switch (platform) {
@@ -35,11 +65,12 @@ export const liveProofs: Proofs = {
         try { gists = JSON.parse(list); } catch { return false; }
         for (const g of gists) {
           if (g.owner?.login?.toLowerCase() !== accountId) continue;
-          if (g.description?.includes(text)) return true;
+          if (g.description && hasProof(g.description, text)) return true;
           for (const f of Object.values(g.files ?? {})) {
             if (!f.raw_url || (f.size ?? 0) > 20_000) continue;
             if (!f.raw_url.startsWith("https://gist.githubusercontent.com/")) continue;
-            if ((await fetchText(f.raw_url))?.includes(text)) return true;
+            const body = await fetchText(f.raw_url);
+            if (body && hasProof(body, text)) return true;
           }
         }
         return false;
@@ -47,13 +78,20 @@ export const liveProofs: Proofs = {
       case "web": {
         try {
           const recs = await resolveTxt(accountId);
-          if (recs.some((parts) => parts.join("").trim() === text)) return true;
+          if (recs.some((parts) => hasProof(parts.join("").trim(), text))) return true;
         } catch { /* no TXT records */ }
         const body = await fetchText(`https://${accountId}/.well-known/legitname.txt`);
-        return body?.split(/\r?\n/).some((l) => l.trim() === text) ?? false;
+        return body ? hasProof(body, text) : false;
       }
-      case "x":
-        return false; // TODO: no reliable free check yet (see private/kb/11)
+      case "x": {
+        const body = await fetchText(`https://api.fxtwitter.com/${encodeURIComponent(accountId)}`, 100_000);
+        if (!body) return false;
+        try { return bioHasProof(JSON.parse(body), accountId, text); } catch { return false; }
+      }
+      case "tgbot": {
+        const html = await fetchText(`https://t.me/${encodeURIComponent(accountId)}`, 100_000);
+        return html ? tmeAboutHasProof(html, accountId, text) : false;
+      }
     }
   },
 };

@@ -108,7 +108,7 @@ export class Legitname {
       ok: true,
       session,
       amount: formatBnb(codeWei),
-      proof: p.platform === "telegram" || action === "unlink" ? undefined : proofText(handle, token),
+      proof: p.platform === "telegram" || action === "unlink" ? undefined : proofText(handle),
     };
   }
 
@@ -192,7 +192,7 @@ export class Legitname {
 
   async tryProof(s: Session): Promise<boolean> {
     if (s.status !== "waiting_proof") return false;
-    const ok = await this.proofs.check(s.platform, s.accountId, proofText(s.handle, s.proofToken));
+    const ok = await this.proofs.check(s.platform, s.accountId, proofText(s.handle));
     if (ok) await this.link(s);
     return ok;
   }
@@ -354,7 +354,7 @@ export class Legitname {
 }
 
 export function labelOf(p: Platform, label: string): string {
-  const name = { telegram: "Telegram", github: "GitHub", web: "Website", x: "X" }[p];
+  const name = { telegram: "Telegram", github: "GitHub", web: "Website", x: "X", tgbot: "Telegram bot" }[p];
   return `${name} ${label}`;
 }
 
@@ -371,13 +371,13 @@ export function parseQuery(q: string): Query | null {
   const tg = s.match(/^tg:(\d{1,20})$/);
   if (tg) return { kind: "telegramId", id: tg[1]! };
   let m = s.match(/^(?:t\.me|telegram\.me)\/([a-z0-9_]{3,32})/);
-  if (m) return { kind: "label", label: `@${m[1]}`, platforms: ["telegram"] };
+  if (m) return { kind: "label", label: `@${m[1]}`, platforms: m[1]!.endsWith("bot") ? ["tgbot", "telegram"] : ["telegram"] };
   m = s.match(/^(?:x\.com|twitter\.com)\/([a-z0-9_]{1,15})/);
   if (m) return { kind: "label", label: m[1]!, platforms: ["x"] };
   m = s.match(/^github\.com\/([a-z0-9-]{1,39})/);
   if (m) return { kind: "label", label: m[1]!, platforms: ["github"] };
   m = s.match(/^@([a-z0-9_]{3,32})$/);
-  if (m) return { kind: "label", label: `@${m[1]}`, platforms: ["telegram"] };
+  if (m) return { kind: "label", label: `@${m[1]}`, platforms: m[1]!.endsWith("bot") ? ["tgbot", "telegram"] : ["telegram"] };
   if (/^([a-z0-9-]{1,63}\.)+[a-z]{2,63}(\/.*)?$/.test(s)) return { kind: "label", label: s.split("/")[0]!, platforms: ["web"] };
   if (/^[a-z0-9]{3,20}$/.test(s)) return { kind: "name", handle: s };
   return null;

@@ -11,9 +11,11 @@ export const HELP = `legitname: is this really bob.ai?
 /verify yourname — link THIS Telegram account to yourname.ai
 /verify yourname github <user> — link a GitHub account
 /verify yourname web <domain> — link a website
+/verify yourname x <handle> — link an X account (proof goes in the bio)
+/verify yourname bot <@yourbot> — link a Telegram bot (proof goes in its Description)
 /check @user | link | name.ai — is it verified?
 /unlink — remove THIS Telegram account from its name
-/unlink yourname telegram @user (or github <user> / web <domain>) — owner removes a link
+/unlink yourname telegram @user (or github / web / x / bot) — owner removes a link
 /panic — how to flag your name as compromised
 Reply to someone's message with /check to check them.`;
 
@@ -90,9 +92,13 @@ export function makeBot(p: {
     if (ctx.chat.type !== "private") return ctx.reply("Please DM me to verify: t.me/" + ctx.me.username);
     const [name, platformRaw, account] = (ctx.match ?? "").trim().split(/\s+/);
     if (!name || !normalizeHandle(name)) return ctx.reply("Send: /verify yourname   (your Agent ID, without .ai)");
-    const platform = (platformRaw ?? "telegram").toLowerCase();
-    if (!isPlatform(platform) || platform === "x") return ctx.reply("Platforms: telegram (default), github, web");
-    if (platform !== "telegram" && !account) return ctx.reply(`Send: /verify ${name} ${platform} <${platform === "web" ? "domain" : "username"}>`);
+    const raw = (platformRaw ?? "telegram").toLowerCase();
+    const platform = raw === "bot" ? "tgbot" : raw;
+    if (!isPlatform(platform)) return ctx.reply("Platforms: telegram (default), github, web, x, bot");
+    if (platform !== "telegram" && !account) {
+      const what = { web: "domain", github: "username", x: "handle", tgbot: "@yourbot" }[platform] ?? "username";
+      return ctx.reply(`Send: /verify ${name} ${raw} <${what}>`);
+    }
 
     const r = await p.service.startSession({
       handle: name,
@@ -103,7 +109,8 @@ export function makeBot(p: {
     });
     if (!r.ok) return ctx.reply(`❌ ${r.error}`);
     const h = normalizeHandle(name)!;
-    const what = platform === "telegram" ? `this Telegram account (${label(ctx)})` : `${platform} ${account}`;
+    const what = platform === "telegram" ? `this Telegram account (${label(ctx)})`
+      : platform === "tgbot" ? `the Telegram bot ${account}` : platform === "x" ? `the X account ${account}` : `${platform} ${account}`;
     let msg =
       `To link ${what} to ${h}.ai:\n\n` +
       `1. Open Binance AI Pro (the wallet that holds ${h}.ai).\n` +
@@ -114,7 +121,12 @@ export function makeBot(p: {
       `🔒 Only send this if YOU typed /verify here. Never send a code someone else gave you.`;
     if (r.proof) {
       msg += `\n\nAlso publish this exact text, then send /done:\n${r.proof}\n` +
-        (platform === "github" ? `(in a public gist on github.com/${account})` : `(as a DNS TXT record of ${account}, or in https://${account}/.well-known/legitname.txt)`);
+        ({
+          github: `(in a public gist on github.com/${account})`,
+          web: `(as a DNS TXT record of ${account}, or in https://${account}/.well-known/legitname.txt)`,
+          x: `(anywhere in the bio of x.com/${String(account).replace(/^@/, "")}; you can remove it after the ✅)`,
+          tgbot: `(in the bot's Description: @BotFather → /mybots → your bot → Edit Bot → Edit Description, or setMyDescription in the Bot API. Telegram can take a few minutes to show it publicly; send /done after that. You can remove it after the ✅)`,
+        } as Record<string, string>)[platform];
     }
     return ctx.reply(msg);
   });
@@ -133,9 +145,9 @@ export function makeBot(p: {
       }
     }
 
-    const platform = (platformRaw ?? "").toLowerCase();
-    if (!normalizeHandle(name) || !isPlatform(platform) || platform === "x" || !account) {
-      return ctx.reply("Send /unlink to remove this Telegram account, or:\n/unlink yourname telegram @user\n/unlink yourname github <user>\n/unlink yourname web <domain>");
+    const platform = ((platformRaw ?? "").toLowerCase() === "bot" ? "tgbot" : (platformRaw ?? "").toLowerCase());
+    if (!normalizeHandle(name) || !isPlatform(platform) || !account) {
+      return ctx.reply("Send /unlink to remove this Telegram account, or:\n/unlink yourname telegram @user\n/unlink yourname github <user>\n/unlink yourname web <domain>\n/unlink yourname x <handle>\n/unlink yourname bot <@yourbot>");
     }
     const r = await p.service.startSession({
       handle: name, platform, accountRaw: account, accountLabel: account, chatId: String(ctx.chat.id), action: "unlink",

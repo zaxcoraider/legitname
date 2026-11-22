@@ -12,6 +12,7 @@ Accepted queries:
 | Telegram | `@bob`, `t.me/bob` |
 | X | `x.com/bob` |
 | GitHub | `github.com/bob-dev` |
+| Telegram bot | `@bob_agent_bot`, `t.me/bob_agent_bot` |
 | Website | `bob.com`, `https://bob.com/path` |
 
 Example response:
