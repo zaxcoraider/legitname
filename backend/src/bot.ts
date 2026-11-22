@@ -1,5 +1,6 @@
 // Telegram bot: /verify, /check, /panic, /done, /help.
-import { Bot, type Context } from "grammy";
+import { Bot, InputFile, type Context } from "grammy";
+import { resolve } from "node:path";
 import type { Address } from "viem";
 import { formatBnb, PANIC_CODE, CLEAR_CODE } from "./codes.js";
 import { normalizeHandle, isPlatform } from "./links.js";
@@ -44,6 +45,20 @@ export function fmtCheck(r: CheckResult): string {
   return lines.join("\n");
 }
 
+export type Mood = "normal" | "happy" | "suspicious" | "alarmed";
+
+/** Scout's face for a result (same rules as the website). null = text only. */
+export function moodOf(r: CheckResult): Mood | null {
+  if (r.status === "bad_query") return null;
+  if (r.panic) return "alarmed";
+  if (r.lookalikeOf) return "suspicious";
+  if (r.status === "verified") return "happy";
+  if (r.status === "not_linked" && r.handle) return "normal";
+  return "alarmed"; // not linked to any name, or no such name
+}
+
+const FACES = resolve(import.meta.dirname, "../assets");
+
 export function makeBot(p: {
   token: string;
   service: Legitname;
@@ -51,6 +66,21 @@ export function makeBot(p: {
   sessionMinutes: number;
 }): Bot {
   const bot = new Bot(p.token);
+  // Telegram returns a file_id after the first upload; reuse it so each face is uploaded once.
+  const faceIds = new Map<Mood, string>();
+  const replyCheck = async (ctx: Context, r: CheckResult) => {
+    const text = fmtCheck(r);
+    const mood = moodOf(r);
+    if (!mood) return ctx.reply(text);
+    try {
+      const msg = await ctx.replyWithPhoto(faceIds.get(mood) ?? new InputFile(`${FACES}/scout-${mood}.png`), { caption: text });
+      const id = msg.photo?.at(-1)?.file_id;
+      if (id) faceIds.set(mood, id);
+      return msg;
+    } catch {
+      return ctx.reply(text); // never lose the answer because of the picture
+    }
+  };
   const label = (ctx: Context) =>
     ctx.from?.username ? `@${ctx.from.username}` : (ctx.from?.first_name ?? "your account");
 
@@ -138,7 +168,7 @@ export function makeBot(p: {
     } else {
       return ctx.reply("Send /check @user, a link, or name.ai, or reply to a message with /check");
     }
-    return ctx.reply(fmtCheck(r));
+    return replyCheck(ctx, r);
   });
 
   bot.command("panic", (ctx) =>

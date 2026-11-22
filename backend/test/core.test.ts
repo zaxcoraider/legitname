@@ -310,3 +310,16 @@ describe("activity feed", () => {
     expect(json.toLowerCase()).not.toContain("0x");
   });
 });
+
+describe("bot faces", async () => {
+  const { moodOf } = await import("../src/bot.js");
+  it("matches the website's verdict colours", () => {
+    expect(moodOf({ status: "verified", query: "q", handle: "bob", panic: null })).toBe("happy");
+    expect(moodOf({ status: "verified", query: "q", handle: "bob", panic: { since: 1, clearAt: null } })).toBe("alarmed");
+    expect(moodOf({ status: "not_linked", query: "q", handle: "b0b", lookalikeOf: "bob" })).toBe("suspicious");
+    expect(moodOf({ status: "not_linked", query: "@x" })).toBe("alarmed");
+    expect(moodOf({ status: "not_linked", query: "bob.ai", handle: "bob" })).toBe("normal");
+    expect(moodOf({ status: "no_such_name", query: "zz.ai", handle: "zz" })).toBe("alarmed");
+    expect(moodOf({ status: "bad_query", query: "!!" })).toBeNull();
+  });
+});
