@@ -1,6 +1,7 @@
 "use client";
 
 import { Pop } from "./Motion";
+import { Scout, type Mood } from "./Scout";
 import { linkHref, platformName, type CheckResult } from "../lib/types";
 
 const date = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -50,6 +51,10 @@ export function ResultDoc({ r }: { r: CheckResult }) {
     if (r.links?.length) say = "These accounts were linked before the warning. Contact the owner there to confirm what happened.";
   }
 
+  const mood: Mood = verdict.text === "LEGIT" || verdict.text === "VERIFIED" ? "happy"
+    : verdict.tone === "warn" ? (verdict.text === "LOOKALIKE" ? "suspicious" : "normal")
+    : "alarmed";
+
   return (
     <div className="out" aria-live="polite" key={`${r.query}-${verdict.text}`}>
       <p className="line sys">&gt; result for {r.query}</p>
@@ -59,7 +64,10 @@ export function ResultDoc({ r }: { r: CheckResult }) {
           {r.panic!.clearAt ? ` A clear was requested; it takes effect ${date(r.panic!.clearAt)}.` : ""}
         </p>
       )}
-      <p className="line"><Pop className={`verdict ${verdict.tone}`}>{verdict.text}</Pop></p>
+      <div className="line verdict-row">
+        <Scout size={64} mood={mood} />
+        <Pop className={`verdict ${verdict.tone}`}>{verdict.text}</Pop>
+      </div>
       <p className="line who">{who}</p>
       <p className="line say">{say}</p>
       {r.links?.map((l) => {

@@ -6,6 +6,7 @@ import { Reveal, Item, Rise, Spotlight } from "../components/Motion";
 import { FakeVsReal } from "../components/FakeVsReal";
 import { Scramble } from "../components/Scramble";
 import { ActivityLog } from "../components/ActivityLog";
+import { Scout } from "../components/Scout";
 import { BOT, PANIC_AMOUNT, CLEAR_AMOUNT } from "../lib/config";
 
 export default function Home() {
@@ -13,15 +14,20 @@ export default function Home() {
     <>
       <section className="hero">
         <Spotlight />
-        <p className="tag">verification for Agent ID · BNB Chain</p>
-        <h1 className="typing" aria-label="Is this really bob.ai?">
-          <span aria-hidden="true"><TypeLoop prefix="Is this really " words={["bob.ai", "your-admin.ai", "your-project.ai", "legitname.ai"]} suffix="?" /></span>
-          <span className="cursor" aria-hidden="true" />
-        </h1>
-        <p className="lede">
-          Paste the Telegram, X or GitHub account, website, or Agent ID that&apos;s talking to you.
-          legitname checks it on-chain and tells you <strong>if it truly belongs to that name</strong>.
-        </p>
+        <div className="hero-head">
+          <div>
+            <p className="tag">verification for Agent ID · BNB Chain</p>
+            <h1 className="typing" aria-label="Is this really bob.ai?">
+              <span aria-hidden="true"><TypeLoop prefix="Is this really " words={["bob.ai", "your-admin.ai", "your-project.ai", "legitname.ai"]} suffix="?" /></span>
+              <span className="cursor" aria-hidden="true" />
+            </h1>
+            <p className="lede">
+              Paste the Telegram, X or GitHub account, website, or Agent ID that&apos;s talking to you.
+              legitname checks it on-chain and tells you <strong>if it truly belongs to that name</strong>.
+            </p>
+          </div>
+          <div className="hero-scout"><Scout size={260} title="Scout, legitname's inspector bot" /></div>
+        </div>
         <Rise>
           <Checker />
         </Rise>

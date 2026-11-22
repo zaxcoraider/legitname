@@ -10,8 +10,8 @@ export function OgFrame({ children }: { children: React.ReactNode }) {
       backgroundSize: "100% 100%, 48px 48px, 48px 48px",
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 34, fontWeight: 700 }}>
-        <svg width="44" height="44" viewBox="0 0 22 22"><rect x="1.5" y="1.5" width="19" height="19" rx="4" fill="none" stroke="#ffd84d" strokeWidth="2" /><path d="M6.5 11.2l3 3 6-6.4" fill="none" stroke="#ffd84d" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        legitname
+        <svg width="56" height="56" viewBox="0 0 160 160"><path d="M10 70 L18 60 H26 V110 H18 L10 100 Z M150 70 L142 60 H134 V110 H142 L150 100 Z" fill="#ffd84d" /><line x1="80" y1="34" x2="80" y2="16" stroke="#ffd84d" strokeWidth="4" /><circle cx="80" cy="12" r="6" fill="#ffd84d" /><path d="M42 30 H118 Q136 30 140 48 L144 96 Q144 124 116 130 H44 Q16 124 16 96 L20 48 Q24 30 42 30 Z" fill="#16150f" stroke="#ffd84d" strokeWidth="5" /><rect x="34" y="54" width="92" height="38" rx="19" fill="#000" stroke="#ffd84d" strokeWidth="3" /><rect x="51" y="64" width="22" height="17" rx="8.5" fill="#ffd84d" /><rect x="87" y="64" width="22" height="17" rx="8.5" fill="#ffd84d" /></svg>
+        <span>legit<span style={{ color: "#ffd84d" }}>name</span></span>
       </div>
       {children}
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, color: "#9a978c" }}>

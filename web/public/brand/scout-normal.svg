@@ -1,0 +1,38 @@
+<svg id="snormal" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="goldnormal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffd84d"/><stop offset="1" stop-color="#b8860b"/></linearGradient>
+<linearGradient id="shellnormal" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#34312a"/><stop offset=".55" stop-color="#16150f"/><stop offset="1" stop-color="#0a0a08"/></linearGradient>
+<linearGradient id="visornormal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14130f"/><stop offset="1" stop-color="#000"/></linearGradient>
+<radialGradient id="halonormal"><stop offset="0" stop-color="#ffd84d" stop-opacity=".28"/><stop offset="1" stop-color="#ffd84d" stop-opacity="0"/></radialGradient>
+<filter id="glownormal" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<clipPath id="vclipnormal"><rect x="34" y="54" width="92" height="38" rx="19"/></clipPath>
+</defs><style>
+#snormal .eyes{transform-box:fill-box;transform-origin:center;animation:blinknormal 4.5s infinite}
+#snormal .scan{animation:scannormal 2.8s ease-in-out infinite}
+#snormal .orb{animation:pulsenormal 1.8s ease-in-out infinite}
+@keyframes blinknormal{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes scannormal{0%,100%{transform:translateY(-14px);opacity:0}20%,80%{opacity:.9}50%{transform:translateY(14px)}}
+@keyframes pulsenormal{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#snormal *{animation:none!important}}
+</style>
+<circle cx="80" cy="82" r="74" fill="url(#halonormal)"/>
+<line x1="80" y1="34" x2="80" y2="16" stroke="url(#goldnormal)" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="80" cy="16" rx="10" ry="3.2" fill="none" stroke="url(#goldnormal)" stroke-width="1.8"/>
+<circle class="orb" cx="80" cy="12" r="5" fill="#ffd84d" filter="url(#glownormal)"/>
+<path d="M10 70 L18 60 H26 V110 H18 L10 100 Z" fill="url(#goldnormal)"/><path d="M150 70 L142 60 H134 V110 H142 L150 100 Z" fill="url(#goldnormal)"/>
+<path d="M15 72 v26 M145 72 v26" stroke="#0a0a08" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+<path d="M42 30 H118 Q136 30 140 48 L144 96 Q144 124 116 130 H44 Q16 124 16 96 L20 48 Q24 30 42 30 Z" fill="url(#shellnormal)" stroke="url(#goldnormal)" stroke-width="3.2" stroke-linejoin="round"/>
+
+<path d="M30 46 Q80 34 130 46" fill="none" stroke="url(#goldnormal)" stroke-opacity=".45" stroke-width="1.6"/>
+<path d="M66 37 h28" stroke="url(#goldnormal)" stroke-width="3" stroke-linecap="round"/>
+<path d="M28 104 Q80 118 132 104" fill="none" stroke="#4a463a" stroke-width="1.6"/>
+<g fill="#ffd84d" filter="url(#glownormal)"><circle cx="66" cy="110" r="2.2" opacity=".45"/><circle cx="73" cy="111.5" r="2.4" opacity=".8"/><circle cx="80" cy="112" r="2.6"/><circle cx="87" cy="111.5" r="2.4" opacity=".8"/><circle cx="94" cy="110" r="2.2" opacity=".45"/></g>
+<circle cx="30" cy="84" r="1.8" fill="#ffd84d" opacity=".7"/><circle cx="130" cy="84" r="1.8" fill="#ffd84d" opacity=".7"/>
+<rect x="34" y="54" width="92" height="38" rx="19" fill="url(#visornormal)" stroke="url(#goldnormal)" stroke-width="2"/>
+<g clip-path="url(#vclipnormal)">
+<g class="eyes" filter="url(#glownormal)" fill="#ffd84d"><rect x="51" y="64" width="22" height="17" rx="8.5"/><rect x="87" y="64" width="22" height="17" rx="8.5"/></g><g fill="#fff" fill-opacity=".85"><rect x="55" y="67" width="6" height="4" rx="2"/><rect x="91" y="67" width="6" height="4" rx="2"/></g>
+<rect class="scan" x="34" y="72" width="92" height="2" fill="#ffd84d" opacity=".55"/>
+<path d="M40 56 L58 56 L44 90 L34 90 Z" fill="#fff" opacity=".06"/>
+</g>
+<path d="M58 128 H102 L96 142 Q80 147 64 142 Z" fill="url(#shellnormal)" stroke="url(#goldnormal)" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="80" cy="136" r="6.5" fill="url(#goldnormal)"/><path d="M76.6 136.2 l2.4 2.4 4.6-5" fill="none" stroke="#0a0a08" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

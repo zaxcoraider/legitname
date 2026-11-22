@@ -1,0 +1,24 @@
+<svg id="si" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="goldi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffd84d"/><stop offset="1" stop-color="#b8860b"/></linearGradient>
+<linearGradient id="shelli" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#34312a"/><stop offset=".55" stop-color="#16150f"/><stop offset="1" stop-color="#0a0a08"/></linearGradient>
+<linearGradient id="visori" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14130f"/><stop offset="1" stop-color="#000"/></linearGradient>
+<radialGradient id="haloi"><stop offset="0" stop-color="#ffd84d" stop-opacity=".28"/><stop offset="1" stop-color="#ffd84d" stop-opacity="0"/></radialGradient>
+<filter id="glowi" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<clipPath id="vclipi"><rect x="34" y="54" width="92" height="38" rx="19"/></clipPath>
+</defs>
+<circle cx="80" cy="82" r="74" fill="url(#haloi)"/>
+<line x1="80" y1="34" x2="80" y2="16" stroke="url(#goldi)" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="80" cy="16" rx="10" ry="3.2" fill="none" stroke="url(#goldi)" stroke-width="1.8"/>
+<circle class="orb" cx="80" cy="12" r="5" fill="#ffd84d" filter="url(#glowi)"/>
+<path d="M10 70 L18 60 H26 V110 H18 L10 100 Z" fill="url(#goldi)"/><path d="M150 70 L142 60 H134 V110 H142 L150 100 Z" fill="url(#goldi)"/>
+<path d="M15 72 v26 M145 72 v26" stroke="#0a0a08" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+<path d="M42 30 H118 Q136 30 140 48 L144 96 Q144 124 116 130 H44 Q16 124 16 96 L20 48 Q24 30 42 30 Z" fill="url(#shelli)" stroke="url(#goldi)" stroke-width="3.2" stroke-linejoin="round"/>
+
+<rect x="34" y="54" width="92" height="38" rx="19" fill="url(#visori)" stroke="url(#goldi)" stroke-width="2"/>
+<g clip-path="url(#vclipi)">
+<g class="eyes" filter="url(#glowi)" fill="#ffd84d"><rect x="51" y="64" width="22" height="17" rx="8.5"/><rect x="87" y="64" width="22" height="17" rx="8.5"/></g><g fill="#fff" fill-opacity=".85"><rect x="55" y="67" width="6" height="4" rx="2"/><rect x="91" y="67" width="6" height="4" rx="2"/></g>
+<rect class="scan" x="34" y="72" width="92" height="2" fill="#ffd84d" opacity=".55"/>
+<path d="M40 56 L58 56 L44 90 L34 90 Z" fill="#fff" opacity=".06"/>
+</g>
+
+</svg>

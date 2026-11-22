@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Geist, Martian_Mono } from "next/font/google";
 import { ChainStatus } from "../components/ChainStatus";
 import { MotionRoot } from "../components/Motion";
-import { Logo } from "../components/Logo";
+import { Scout } from "../components/Scout";
 import "./globals.css";
 
 const body = Geist({ subsets: ["latin"], variable: "--font-body", display: "swap" });
@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <MotionRoot>
         <header className="statusbar">
           <div className="wrap">
-            <Link href="/" className="brand"><Logo />legitname</Link>
+            <Link href="/" className="brand"><Scout size={30} detail={false} /><span>legit<b>name</b></span></Link>
             <ChainStatus />
             <nav aria-label="Main">
               <Link href="/verify">Get verified</Link>

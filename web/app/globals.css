@@ -74,7 +74,8 @@ a:hover { text-decoration-thickness: 2px; }
   font-family: var(--font-mono), monospace; font-weight: 700; font-size: 0.98rem;
   color: var(--text); text-decoration: none; letter-spacing: -0.01em;
 }
-.brand .mark { color: var(--accent); filter: drop-shadow(0 0 6px rgba(255, 216, 77, 0.6)); }
+.brand b { color: var(--accent); font-weight: 700; }
+.brand .scout { filter: drop-shadow(0 0 6px rgba(255, 216, 77, 0.35)); }
 .statusbar nav { display: flex; gap: 18px; font-size: 0.9rem; }
 .statusbar nav a { color: var(--dim); text-decoration: none; }
 .statusbar nav a:hover { color: var(--text); }
@@ -342,7 +343,7 @@ a:hover { text-decoration-thickness: 2px; }
 .code { white-space: nowrap; word-break: normal; }
 /* reserve the typing headline's height so the page doesn't jump */
 .hero h1.typing { min-height: 3.1em; }
-@media (min-width: 760px) { .hero h1.typing { min-height: 2.1em; } }
+
 @media (max-width: 520px) { .term-body { font-size: 0.84rem; } .hero .tag { font-size: 0.72rem; } }
 
 /* ---------- fake vs real demo ---------- */
@@ -387,3 +388,23 @@ a:hover { text-decoration-thickness: 2px; }
 .loading { font-family: var(--font-mono), monospace; color: var(--dim); padding: 64px 0; }
 .loading .dots::after { content: "..."; animation: dots 1.2s steps(4) infinite; display: inline-block; width: 3ch; overflow: hidden; vertical-align: bottom; }
 @keyframes dots { from { width: 0; } to { width: 3ch; } }
+
+/* ---------- Scout mascot ---------- */
+.scout-anim .sc-eyes { transform-box: fill-box; transform-origin: center; animation: sc-blink 4.5s infinite; }
+.scout-anim .sc-scan { animation: sc-scan 2.8s ease-in-out infinite; }
+.scout-anim .sc-orb { animation: pulse 1.8s ease-in-out infinite; }
+@keyframes sc-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes sc-scan { 0%, 100% { transform: translateY(-14px); opacity: 0; } 20%, 80% { opacity: 0.9; } 50% { transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .scout-anim * { animation: none !important; } }
+
+.hero-head { display: grid; gap: 8px; align-items: center; }
+.hero-scout { display: none; }
+@media (min-width: 900px) {
+  .hero-head { grid-template-columns: 1fr auto; gap: 24px; }
+  .hero-scout { display: block; animation: float 6s ease-in-out infinite; filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.6)); }
+}
+@keyframes float { 50% { transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { .hero-scout { animation: none; } }
+
+.verdict-row { display: flex; align-items: center; gap: 12px; }
+.verdict-row .scout { flex: none; }
