@@ -25,7 +25,7 @@ class FakeChain implements Chain {
     this.links.push({ holder, key, proof });
     return ("0x" + "11".repeat(32)) as Hex;
   }
-  async removeLink() { return ("0x" + "22".repeat(32)) as Hex; }
+  async removeLink(_k: Hex) { return ("0x" + "22".repeat(32)) as Hex; }
 }
 
 let n = 0;
@@ -197,5 +197,45 @@ describe("verification flow", () => {
     await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
     expect((await svc.check("tg:111")).status).toBe("verified");
     expect((await svc.check("tg:999")).status).toBe("not_linked"); // a fake with the same display name
+  });
+});
+
+describe("unlink", () => {
+  let store: Store, chain: FakeChain & { removed: Hex[] }, svc: Legitname, sent: string[], now: number;
+  beforeEach(async () => {
+    store = new Store(openDb(":memory:"));
+    const c = new FakeChain() as FakeChain & { removed: Hex[] };
+    c.removed = [];
+    c.removeLink = async (k: Hex) => { c.removed.push(k); return ("0x" + "33".repeat(32)) as Hex; };
+    chain = c;
+    sent = [];
+    now = 10_000;
+    svc = new Legitname(store, chain, { check: async () => true }, { sessionMinutes: 30, notify: async (_c, t) => { sent.push(t); }, now: () => now });
+    // a scammer's Telegram (777) got linked to bob.ai
+    const r = await svc.startSession({ handle: "bob", platform: "telegram", accountRaw: "777", accountLabel: "@scammer", chatId: "777" });
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
+  });
+
+  it("owner removes a Telegram link by @username with a Ping from the name's wallet", async () => {
+    const r = await svc.startSession({ handle: "bob", platform: "telegram", accountRaw: "@scammer", accountLabel: "@scammer", chatId: "111", action: "unlink" });
+    expect(r.ok).toBe(true);
+    expect(r.proof).toBeUndefined();
+    await svc.handleEvents([ping(EVE, "eve", r.session!.codeWei)]); // wrong wallet: ignored
+    expect(chain.removed).toHaveLength(0);
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
+    expect(chain.removed).toEqual([linkKey("telegram", "777")]);
+    expect((await svc.check("tg:777")).status).toBe("not_linked");
+    expect(sent.at(-1)).toContain("no longer linked");
+  });
+
+  it("can't start an unlink for an account linked to a different name", async () => {
+    const r = await svc.startSession({ handle: "eve", platform: "telegram", accountRaw: "@scammer", accountLabel: "@scammer", chatId: "1", action: "unlink" });
+    expect(r.ok).toBe(false);
+  });
+
+  it("the linked Telegram account can remove itself", async () => {
+    expect(await svc.unlinkTelegramSelf("777")).toBe("bob");
+    expect(chain.removed).toEqual([linkKey("telegram", "777")]);
+    expect(await svc.unlinkTelegramSelf("777")).toBeNull();
   });
 });

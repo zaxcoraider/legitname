@@ -56,21 +56,36 @@ export class Legitname {
     accountRaw: string;
     accountLabel: string;
     chatId: string | null;
+    action?: "link" | "unlink";
   }): Promise<StartResult> {
+    const action = p.action ?? "link";
     const handle = normalizeHandle(p.handle);
     if (!handle) return { ok: false, error: "That is not a valid Agent ID name (3–20 lowercase letters/digits)." };
     let accountId: string;
+    let accountRaw = p.accountRaw;
+    if (action === "unlink" && p.platform === "telegram" && !/^\d+$/.test(accountRaw.trim())) {
+      // owner removing someone else's Telegram link: find its numeric id by the stored @username
+      const l = this.store.linkByLabel("telegram", "@" + accountRaw.trim().replace(/^@/, ""));
+      if (!l || l.handle !== handle) return { ok: false, error: `That account isn't linked to ${handle}.ai.` };
+      accountRaw = l.accountId;
+    }
     try {
-      accountId = normalizeAccount(p.platform, p.accountRaw);
+      accountId = normalizeAccount(p.platform, accountRaw);
     } catch (e) {
       return { ok: false, error: (e as Error).message };
     }
     const holder = await this.chain.ownerOfHandle(handle);
     if (isZero(holder)) return { ok: false, error: `${handle}.ai is not claimed by anyone.` };
+    if (action === "unlink") {
+      const existing = this.store.linkByKey(linkKey(p.platform, accountId));
+      if (!existing || existing.handle !== handle) {
+        return { ok: false, error: `That account isn't linked to ${handle}.ai.` };
+      }
+    }
 
     const now = this.now();
     this.store.expireOld(now);
-    this.store.cancelOpenFor(p.platform, accountId);
+    this.store.cancelOpenFor(p.platform, accountId, action);
     const codeWei = allocateCode(this.store.codesInUse(now));
     const token = randomBytes(6).toString("hex");
     const session = this.store.insertSession({
@@ -82,6 +97,7 @@ export class Legitname {
       codeWei,
       proofToken: token,
       chatId: p.chatId,
+      action,
       createdAt: now,
       expiresAt: now + this.opts.sessionMinutes * 60,
     });
@@ -89,7 +105,7 @@ export class Legitname {
       ok: true,
       session,
       amount: formatBnb(codeWei),
-      proof: p.platform === "telegram" ? undefined : proofText(handle, token),
+      proof: p.platform === "telegram" || action === "unlink" ? undefined : proofText(handle, token),
     };
   }
 
@@ -147,6 +163,10 @@ export class Legitname {
     }
     this.store.updateSession(session.id, { pingTx: tx, status: "waiting_proof", expiresAt: now + this.opts.sessionMinutes * 60 });
     const s = this.store.getSession(session.id)!;
+    if (s.action === "unlink") {
+      await this.unlinkBySession(s);
+      return;
+    }
     if (s.platform === "telegram") {
       await this.link(s);
       return;
@@ -191,6 +211,38 @@ export class Legitname {
       await this.say(s, `Something went wrong writing your link. Please try /verify again in a few minutes.`);
       throw e;
     }
+  }
+
+  /** The name's owner proved control with a Ping: remove that account's link. */
+  private async unlinkBySession(s: Session): Promise<void> {
+    const key = linkKey(s.platform, s.accountId);
+    try {
+      const tx = await this.removeKey(key);
+      this.store.updateSession(s.id, { status: "done", linkTx: tx });
+      await this.say(s, `✅ ${labelOf(s.platform, s.accountLabel)} is no longer linked to ${s.handle}.ai.`);
+    } catch (e) {
+      this.store.updateSession(s.id, { status: "failed", error: (e as Error).message });
+      await this.say(s, `Something went wrong removing the link. Please try again in a few minutes.`);
+      throw e;
+    }
+  }
+
+  /**
+   * The linked Telegram account itself asks to be unlinked (messaging the bot proves it's them).
+   * Returns the name it was linked to, or null if it wasn't linked.
+   */
+  async unlinkTelegramSelf(telegramId: string): Promise<string | null> {
+    const key = linkKey("telegram", normalizeAccount("telegram", telegramId));
+    const link = this.store.linkByKey(key);
+    if (!link) return null;
+    await this.removeKey(key);
+    return link.handle;
+  }
+
+  private async removeKey(key: Hex): Promise<Hex> {
+    const tx = await this.chain.removeLink(key);
+    this.store.deleteLink(key);
+    return tx;
   }
 
   private async say(s: Session, text: string) {

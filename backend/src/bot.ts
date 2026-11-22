@@ -11,6 +11,8 @@ export const HELP = `legitname: is this really bob.ai?
 /verify yourname github <user> — link a GitHub account
 /verify yourname web <domain> — link a website
 /check @user | link | name.ai — is it verified?
+/unlink — remove THIS Telegram account from its name
+/unlink yourname telegram @user (or github <user> / web <domain>) — owner removes a link
 /panic — how to flag your name as compromised
 Reply to someone's message with /check to check them.`;
 
@@ -82,6 +84,37 @@ export function makeBot(p: {
         (platform === "github" ? `(in a public gist on github.com/${account})` : `(as a DNS TXT record of ${account}, or in https://${account}/.well-known/legitname.txt)`);
     }
     return ctx.reply(msg);
+  });
+
+  bot.command("unlink", async (ctx) => {
+    if (ctx.chat.type !== "private") return ctx.reply("Please DM me: t.me/" + ctx.me.username);
+    const [name, platformRaw, account] = (ctx.match ?? "").trim().split(/\s+/).filter(Boolean);
+
+    if (!name) {
+      // This Telegram account asks to be removed: messaging from it is the proof.
+      try {
+        const was = await p.service.unlinkTelegramSelf(String(ctx.from!.id));
+        return ctx.reply(was ? `✅ This Telegram account is no longer linked to ${was}.ai.` : "This Telegram account isn't linked to any name.");
+      } catch {
+        return ctx.reply("Something went wrong removing the link. Please try again in a few minutes.");
+      }
+    }
+
+    const platform = (platformRaw ?? "").toLowerCase();
+    if (!normalizeHandle(name) || !isPlatform(platform) || platform === "x" || !account) {
+      return ctx.reply("Send /unlink to remove this Telegram account, or:\n/unlink yourname telegram @user\n/unlink yourname github <user>\n/unlink yourname web <domain>");
+    }
+    const r = await p.service.startSession({
+      handle: name, platform, accountRaw: account, accountLabel: account, chatId: String(ctx.chat.id), action: "unlink",
+    });
+    if (!r.ok) return ctx.reply(`❌ ${r.error}`);
+    const h = normalizeHandle(name)!;
+    return ctx.reply(
+      `To remove ${platform} ${account} from ${h}.ai, prove you own ${h}.ai:\n\n` +
+        `Send EXACTLY ${r.amount} BNB to the legitname contract from the wallet that holds ${h}.ai:\n${p.registry}\n` +
+        `The BNB comes straight back. ⏳ ${p.sessionMinutes} minutes.\n` +
+        `🔒 Only send this if YOU typed /unlink here.`,
+    );
   });
 
   bot.command("done", async (ctx) => {

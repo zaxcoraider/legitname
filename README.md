@@ -80,7 +80,7 @@ The owner **cannot**: mint, charge fees, upgrade the contract, withdraw funds, c
 **Trust model**
 - The wallet side of every link is proven on-chain: only the holder's wallet can send its code.
 - The account side (Telegram, GitHub, website) is checked by the legitname backend (the `verifier`), which then writes the link on-chain together with the holder's `Ping` transaction hash, so anyone can audit it.
-- Holders can remove their own links at any time by calling `removeMyLink` (a bot command for phone users is on the roadmap).
+- Links can always be removed: a linked Telegram account sends `/unlink` to the bot; a name's owner sends `/unlink yourname telegram @user` plus a code from their wallet (phone-friendly), or calls `removeMyLink` directly.
 - Only a hash of each account is stored on-chain (`linkKey = keccak256("<platform>:<accountId>")`).
 
 **Privacy**
@@ -91,7 +91,7 @@ The owner **cannot**: mint, charge fees, upgrade the contract, withdraw funds, c
 - It proves an account belongs to a name. It doesn't prove the person is honest, or that they're one unique human.
 - Watch for lookalike names (`bob.ai` vs `b0b.ai`). Always read the name on the result.
 
-**Known risk:** if someone tricks a holder into sending a code that the scammer requested, the scammer's account would be linked to the holder's name. The bot warns against this on every code, links show "linked less than 24 hours ago" for a day, and the holder can remove any link.
+**Known risk:** if someone tricks a holder into sending a code that the scammer requested, the scammer's account would be linked to the holder's name. The bot warns against this on every code, links show "linked less than 24 hours ago" for a day, and the holder can remove any link with `/unlink`.
 
 ## Repository layout
 
@@ -141,7 +141,6 @@ Backend settings (environment variables, see `backend/src/config.ts`): `REGISTRY
 - Group guard: the bot warns when someone in a group copies a verified admin's name.
 - Agent Skill: lets AI agents check a name or link before sending money or trusting a message.
 - Official statements: "our only contract is 0x…", checkable by anyone.
-- `/unlink` in the bot, so phone users can remove links without Developer Mode.
 
 ## License
 

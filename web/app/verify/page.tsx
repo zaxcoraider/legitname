@@ -63,7 +63,11 @@ export default function Verify() {
 
       <section className="section">
         <h2>Remove a link</h2>
-        <p>Any link can be removed by the name&apos;s owner with the contract&apos;s <span className="code">removeMyLink</span> function (Developer Mode). A simpler way through the bot is coming next.</p>
+        <ul className="plain">
+          <li>From the linked Telegram account: send <span className="code">/unlink</span> to @legitnamebot.</li>
+          <li>As the name&apos;s owner (for example, to remove an account someone tricked you into linking): send <span className="code">/unlink yourname telegram @user</span>, then the small amount the bot shows, from your Agent ID wallet.</li>
+          <li>Developers can also call <span className="code">removeMyLink</span> on the contract.</li>
+        </ul>
       </section>
     </>
   );

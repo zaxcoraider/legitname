@@ -20,6 +20,7 @@ export interface Session {
   codeWei: bigint;
   proofToken: string; // text the user puts on GitHub / DNS (unused for Telegram)
   chatId: string | null; // Telegram chat to notify
+  action: "link" | "unlink";
   status: SessionStatus;
   pingTx: `0x${string}` | null;
   linkTx: `0x${string}` | null;
@@ -50,6 +51,7 @@ export function openDb(path: string): Database {
       handle TEXT NOT NULL, holder TEXT NOT NULL, platform TEXT NOT NULL,
       account_id TEXT NOT NULL, account_label TEXT NOT NULL,
       code_wei TEXT NOT NULL, proof_token TEXT NOT NULL, chat_id TEXT,
+      action TEXT NOT NULL DEFAULT 'link',
       status TEXT NOT NULL, ping_tx TEXT, link_tx TEXT, error TEXT,
       created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL
     );
@@ -68,6 +70,8 @@ export function openDb(path: string): Database {
     CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS seen_pings (tx TEXT NOT NULL, log_index INTEGER NOT NULL, PRIMARY KEY (tx, log_index));
   `);
+  // older local DBs: add columns introduced later
+  try { db.exec(`ALTER TABLE sessions ADD COLUMN action TEXT NOT NULL DEFAULT 'link'`); } catch { /* exists */ }
   return db;
 }
 
@@ -84,6 +88,7 @@ const toSession = (r: Row): Session => ({
   codeWei: BigInt(String(r.code_wei)),
   proofToken: String(r.proof_token),
   chatId: s(r.chat_id),
+  action: (String(r.action ?? "link") as "link" | "unlink"),
   status: String(r.status) as SessionStatus,
   pingTx: s(r.ping_tx) as `0x${string}` | null,
   linkTx: s(r.link_tx) as `0x${string}` | null,
@@ -112,10 +117,10 @@ export class Store {
     const r = this.db
       .prepare(
         `INSERT INTO sessions (handle, holder, platform, account_id, account_label, code_wei, proof_token,
-          chat_id, status, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?, 'waiting_ping', ?, ?) RETURNING *`,
+          chat_id, action, status, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?,?, 'waiting_ping', ?, ?) RETURNING *`,
       )
       .get(x.handle, x.holder, x.platform, x.accountId, x.accountLabel, x.codeWei.toString(), x.proofToken,
-        x.chatId, x.createdAt, x.expiresAt) as Row;
+        x.chatId, x.action, x.createdAt, x.expiresAt) as Row;
     return toSession(r);
   }
 
@@ -165,10 +170,10 @@ export class Store {
   }
 
   /** Drop other open sessions of the same account, so one person can't hold many codes. */
-  cancelOpenFor(platform: Platform, accountId: string): void {
+  cancelOpenFor(platform: Platform, accountId: string, action: "link" | "unlink" = "link"): void {
     this.db
-      .prepare(`UPDATE sessions SET status = 'expired' WHERE platform = ? AND account_id = ? AND status IN ('waiting_ping','waiting_proof')`)
-      .run(platform, accountId);
+      .prepare(`UPDATE sessions SET status = 'expired' WHERE platform = ? AND account_id = ? AND action = ? AND status IN ('waiting_ping','waiting_proof')`)
+      .run(platform, accountId, action);
   }
 
   // ---- pings (dedupe) ----
