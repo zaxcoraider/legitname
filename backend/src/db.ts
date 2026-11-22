@@ -260,6 +260,20 @@ export class Store {
     };
   }
 
+  /** Recent anonymous activity for the public feed: no names, no addresses. */
+  activity(limit = 12): { kind: "verified" | "panic" | "lookalike"; detail: string; at: number }[] {
+    const rows = this.db
+      .prepare(
+        `SELECT kind, detail, at FROM (
+           SELECT 'verified' AS kind, platform AS detail, linked_at AS at FROM links
+           UNION ALL SELECT 'panic', '', panic_since FROM panics WHERE panic_since IS NOT NULL
+           UNION ALL SELECT 'lookalike', '', seen_at FROM lookalikes
+         ) ORDER BY at DESC LIMIT ?`,
+      )
+      .all(limit) as Row[];
+    return rows.map((r) => ({ kind: String(r.kind) as "verified" | "panic" | "lookalike", detail: String(r.detail), at: Number(r.at) }));
+  }
+
   // ---- protected names + lookalikes ----
   /** Names that verified a website (projects/brands): these get lookalike protection. */
   protectedNames(): string[] {

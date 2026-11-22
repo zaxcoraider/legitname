@@ -294,3 +294,19 @@ describe("user counter", () => {
     expect(svc.stats()).toEqual({ holders: 2, links: 1, projects: 0 });
   });
 });
+
+describe("activity feed", () => {
+  it("lists recent events without names or addresses", async () => {
+    const store = new Store(openDb(":memory:"));
+    const chain = new FakeChain();
+    const svc = new Legitname(store, chain, { check: async () => false }, { sessionMinutes: 30, notify: async () => {}, now: () => 10_000 });
+    const r = await svc.startSession({ handle: "bob", platform: "telegram", accountRaw: "1", accountLabel: "@bob", chatId: "1" });
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
+    await svc.handleEvents([{ kind: "PanicSet", holder: BOB, handle: "bob", tx: tx(), logIndex: 0, block: 9n }]);
+    const a = svc.activity();
+    expect(a.map((x) => x.kind).sort()).toEqual(["panic", "verified"]);
+    const json = JSON.stringify(a);
+    expect(json).not.toContain("bob");
+    expect(json.toLowerCase()).not.toContain("0x");
+  });
+});

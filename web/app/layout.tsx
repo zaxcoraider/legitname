@@ -3,27 +3,20 @@ import Link from "next/link";
 import { Geist, Martian_Mono } from "next/font/google";
 import { ChainStatus } from "../components/ChainStatus";
 import { MotionRoot } from "../components/Motion";
+import { Logo } from "../components/Logo";
 import "./globals.css";
 
 const body = Geist({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 const mono = Martian_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap", axes: ["wdth"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: "legitname: is this really bob.ai?",
   description:
     "Check if a Telegram, X, GitHub account or website really belongs to an Agent ID (.ai name). Spot fake admins in seconds.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#05090a" };
-
-function Mark() {
-  return (
-    <svg className="mark" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-      <rect x="1.5" y="1.5" width="19" height="19" rx="4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M6.5 11.2l3 3 6-6.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#070707" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -32,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <MotionRoot>
         <header className="statusbar">
           <div className="wrap">
-            <Link href="/" className="brand"><Mark />legitname</Link>
+            <Link href="/" className="brand"><Logo />legitname</Link>
             <ChainStatus />
             <nav aria-label="Main">
               <Link href="/verify">Get verified</Link>

@@ -17,6 +17,11 @@ export function startApi(service: Legitname, port: number): Server {
     try {
       const url = new URL(req.url ?? "/", "http://x");
       if (url.pathname === "/health") { res.end(JSON.stringify({ ok: true })); return; }
+      if (url.pathname === "/activity") {
+        res.setHeader("cache-control", "public, max-age=10");
+        res.end(JSON.stringify(service.activity()));
+        return;
+      }
       if (url.pathname === "/stats") {
         res.setHeader("cache-control", "public, max-age=30");
         res.end(JSON.stringify(service.stats()));

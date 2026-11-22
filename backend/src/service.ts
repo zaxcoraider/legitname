@@ -288,6 +288,10 @@ export class Legitname {
     return this.store.stats();
   }
 
+  activity() {
+    return this.store.activity(12);
+  }
+
   // ---------- checks ----------
 
   async check(raw: string): Promise<CheckResult> {

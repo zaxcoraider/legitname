@@ -94,6 +94,16 @@ The owner **cannot**: mint, charge fees, upgrade the contract, withdraw funds, c
 
 **Known risk:** if someone tricks a holder into sending a code that the scammer requested, the scammer's account would be linked to the holder's name. The bot warns against this on every code, links show "linked less than 24 hours ago" for a day, and the holder can remove any link with `/unlink`.
 
+## Badge for project websites
+
+Projects can show a live status badge that turns red automatically if their panic flag goes up:
+
+```html
+<img src="https://legitname.app/badge/yourname.ai" alt="verified on legitname">
+```
+
+Profile links (`legitname.app/yourname.ai`) also get a social preview card with the current status.
+
 ## Lookalike detection
 
 Each handle is reduced to a "skeleton": look-alike characters are folded (`0→o`, `1→l`, `i→l`, `5→s`, `rn→m`…), padding words are stripped (`official`, `support`, `admin`, `team`, `real`…), trailing digits and doubled letters are removed. A new name whose skeleton matches a protected name's skeleton (or is one edit away, for names of 6+ letters) is a lookalike.

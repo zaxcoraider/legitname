@@ -3,6 +3,9 @@ import { Checker } from "../components/Checker";
 import { Stats } from "../components/Stats";
 import { TypeLoop } from "../components/TypeLoop";
 import { Reveal, Item, Rise, Spotlight } from "../components/Motion";
+import { FakeVsReal } from "../components/FakeVsReal";
+import { Scramble } from "../components/Scramble";
+import { ActivityLog } from "../components/ActivityLog";
 import { BOT, PANIC_AMOUNT, CLEAR_AMOUNT } from "../lib/config";
 
 export default function Home() {
@@ -25,8 +28,16 @@ export default function Home() {
         <Stats />
       </section>
 
+      <Reveal as="section" className="section demo">
+        <Item className="demo-text">
+          <h2><span className="c">00</span><Scramble text="Same name. Same photo. One is fake." /></h2>
+          <p>Scammers copy an admin&apos;s name and picture. legitname checks which account is actually linked to the project&apos;s Agent ID, on-chain.</p>
+        </Item>
+        <Item><FakeVsReal /></Item>
+      </Reveal>
+
       <Reveal as="section" className="section">
-        <Item as="h2"><span className="c">01</span>Prove your accounts are yours</Item>
+        <Item as="h2"><span className="c">01</span><Scramble text="Prove your accounts are yours" /></Item>
         <Item as="p">
           Fake admins copy your photo and your name. Link your accounts to your Agent ID once, and anyone can see in
           seconds which one is <strong>really you</strong>.
@@ -44,7 +55,7 @@ export default function Home() {
 
       <Reveal as="section" className="section split">
         <Item className="panel red">
-          <h2><span className="c">!!</span>Hacked? Warn everyone</h2>
+          <h2><span className="c">!!</span><Scramble text="Hacked? Warn everyone" /></h2>
           <p>
             Send <span className="code">{PANIC_AMOUNT} BNB</span> from your Agent ID wallet. Your name shows
             <strong style={{ color: "var(--fake)" }}> COMPROMISED</strong> to every person, app and AI agent that checks it, instantly.
@@ -54,7 +65,7 @@ export default function Home() {
           </p>
         </Item>
         <Item className="panel">
-          <h2><span className="c">&gt;_</span>For projects</h2>
+          <h2><span className="c">&gt;_</span><Scramble text="For projects" /></h2>
           <p>
             Verify your team&apos;s accounts and website. Add @{BOT} to your group: members reply
             <span className="code">/check</span> to any &ldquo;admin&rdquo; and see the truth.
@@ -64,11 +75,12 @@ export default function Home() {
       </Reveal>
 
       <Reveal as="section" className="section">
-        <Item as="h2"><span className="c">//</span>Built for AI agents too</Item>
+        <Item as="h2"><span className="c">//</span><Scramble text="Built for AI agents too" /></Item>
         <Item as="p">
           Agents read legitname before they send money to a <strong>name.ai</strong>: compromised names and lookalikes are
           stopped and shown to you first. Open source, on-chain, free.
         </Item>
+        <Item><ActivityLog /></Item>
       </Reveal>
     </>
   );

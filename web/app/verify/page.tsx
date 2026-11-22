@@ -62,6 +62,13 @@ export default function Verify() {
       </section>
 
       <section className="section">
+        <h2>Show it on your site</h2>
+        <p>Projects can embed a live badge. It turns red automatically if your panic flag goes up.</p>
+        <p><img src="/badge/legitname.ai" alt="legitname badge example" height={24} /></p>
+        <p><span className="code">{'<img src="https://legitname.app/badge/yourname.ai" alt="verified on legitname">'}</span></p>
+      </section>
+
+      <section className="section">
         <h2>Remove a link</h2>
         <ul className="plain">
           <li>From the linked Telegram account: send <span className="code">/unlink</span> to @legitnamebot.</li>
