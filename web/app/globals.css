@@ -1,0 +1,191 @@
+/* legitname: security paper + rubber stamps.
+   One bold element (the stamp). Everything else quiet, left-aligned, readable on a cheap phone. */
+
+:root {
+  --paper: #e9f0ee;        /* cool mint-grey security paper */
+  --paper-deep: #dbe6e2;   /* panels on paper */
+  --line: #c3d3ce;         /* guilloche + rules */
+  --ink: #18284a;          /* navy document ink */
+  --ink-soft: #4a5a78;
+  --legit: #1d7a4b;        /* stamp green */
+  --fake: #b3261e;         /* stamp red */
+  --warn: #a8660f;         /* stamp amber */
+  --focus: #2f6fd6;
+  --radius-field: 10px;
+  --measure: 34rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #101b30;
+    --paper-deep: #17243d;
+    --line: #26385a;
+    --ink: #e4ecf6;
+    --ink-soft: #9fb0c9;
+    --legit: #4cc38a;
+    --fake: #ff6b5e;
+    --warn: #f0b14a;
+    --focus: #7fb0ff;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background-color: var(--paper);
+  /* fine wavy guilloche lines, like passport / banknote paper */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='24' viewBox='0 0 160 24'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.05' stroke-width='.8'%3E%3Cpath d='M0 6 C20 0 40 12 80 6 S140 0 160 6'/%3E%3Cpath d='M0 14 C20 8 40 20 80 14 S140 8 160 14'/%3E%3Cpath d='M0 22 C20 16 40 28 80 22 S140 16 160 22'/%3E%3C/g%3E%3C/svg%3E");
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='24' viewBox='0 0 160 24'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.05' stroke-width='.8'%3E%3Cpath d='M0 6 C20 0 40 12 80 6 S140 0 160 6'/%3E%3Cpath d='M0 14 C20 8 40 20 80 14 S140 8 160 14'/%3E%3Cpath d='M0 22 C20 16 40 28 80 22 S140 16 160 22'/%3E%3C/g%3E%3C/svg%3E");
+  }
+}
+
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+
+.wrap { max-width: 44rem; margin: 0 auto; padding: 0 16px; }
+
+/* ---------- header / footer ---------- */
+.top { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.125rem; text-decoration: none; letter-spacing: -0.01em; }
+.brand svg { flex: none; }
+.top nav { display: flex; gap: 18px; font-size: 0.95rem; }
+.top nav a { text-decoration: none; color: var(--ink-soft); }
+.top nav a:hover { color: var(--ink); }
+
+.foot { margin-top: 72px; padding: 24px 0 40px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 0.9rem; }
+.foot p { margin: 0 0 6px; max-width: var(--measure); }
+
+/* ---------- hero / check ---------- */
+.hero { padding: 40px 0 8px; }
+.hero h1 {
+  font-size: clamp(2.4rem, 9vw, 3.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+  margin: 0 0 14px;
+  max-width: 14ch;
+}
+.hero .lede { margin: 0 0 28px; color: var(--ink-soft); max-width: var(--measure); font-size: 1.125rem; }
+
+.check { display: flex; gap: 8px; flex-wrap: wrap; }
+.check { flex-wrap: nowrap; }
+.check input {
+  flex: 1 1 0;
+  min-width: 0;
+  font: inherit;
+  font-size: 1.125rem;
+  padding: 14px 16px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-field);
+}
+.check input::placeholder { color: var(--ink-soft); opacity: .8; }
+.btn {
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  padding: 14px 22px;
+  border-radius: var(--radius-field);
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+.btn:disabled { opacity: .6; cursor: progress; }
+.examples { margin: 12px 0 0; font-size: 0.95rem; color: var(--ink-soft); }
+.examples button { font: inherit; background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ---------- result document ---------- */
+.doc {
+  position: relative;
+  margin: 28px 0 0;
+  padding: 22px 20px 20px;
+  background: var(--paper-deep);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.doc .who { font-size: clamp(1.9rem, 7vw, 2.6rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin: 0 0 6px; overflow-wrap: anywhere; }
+.doc .say { margin: 0 0 16px; font-size: 1.0625rem; max-width: var(--measure); }
+.doc dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 1rem; }
+.doc dt { color: var(--ink-soft); }
+.doc dd { margin: 0; word-break: break-word; }
+.doc .note { margin: 16px 0 0; font-size: 0.9rem; color: var(--ink-soft); max-width: var(--measure); }
+.doc .fresh { color: var(--warn); font-weight: 600; }
+.doc.panic { border: 2px solid var(--fake); }
+.panicbar { margin: 0 0 16px; padding: 12px 14px; border-radius: 4px; background: var(--fake); color: #fff; font-weight: 700; }
+
+/* the rubber stamp: the one bold thing */
+.stamp {
+  display: inline-block;
+  margin: 4px 0 14px 2px;
+  font-family: var(--font-stamp), "Courier New", monospace;
+  font-size: 1.6rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 8px 12px 6px;
+  border: 3px solid currentColor;
+  border-radius: 6px;
+  transform: rotate(-8deg);
+  opacity: .9;
+  mix-blend-mode: multiply;
+  /* worn ink */
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1.45'/%3E%3C/filter%3E%3Crect width='60' height='60' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1.45'/%3E%3C/filter%3E%3Crect width='60' height='60' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: thud 360ms cubic-bezier(.2, 1.6, .4, 1) both;
+}
+@media (prefers-color-scheme: dark) { .stamp { mix-blend-mode: normal; opacity: 1; } }
+.stamp.legit { color: var(--legit); }
+.stamp.fake { color: var(--fake); }
+.stamp.warn { color: var(--warn); }
+@keyframes thud {
+  0% { transform: rotate(-8deg) scale(1.9); opacity: 0; }
+  60% { opacity: .95; }
+  100% { transform: rotate(-8deg) scale(1); opacity: .9; }
+}
+@media (prefers-reduced-motion: reduce) { .stamp { animation: none; } }
+
+.error { margin: 20px 0 0; color: var(--fake); font-weight: 600; }
+
+/* ---------- sections ---------- */
+.section { margin-top: 64px; }
+.section h2 { font-size: 1.6rem; letter-spacing: -0.02em; line-height: 1.15; margin: 0 0 10px; }
+.section > p { margin: 0 0 14px; max-width: var(--measure); }
+.steps { list-style: none; margin: 18px 0 0; padding: 0; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding: 0 0 18px 48px; max-width: 38rem; }
+.steps li::before {
+  content: counter(s);
+  position: absolute; left: 0; top: -2px;
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 2px solid var(--ink);
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 0.95rem;
+}
+.steps strong { display: block; }
+.code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+  background: var(--paper-deep);
+  border: 1px solid var(--line);
+  padding: 1px 6px;
+  border-radius: 4px;
+  word-break: break-all;
+}
+.warnbox { margin: 10px 0 0; padding: 12px 14px; border-left: 4px solid var(--warn); background: var(--paper-deep); max-width: 38rem; font-size: 0.97rem; }
+.split { display: grid; gap: 28px; }
+@media (min-width: 720px) { .split { grid-template-columns: 1fr 1fr; } }
+.plain { margin: 0; padding-left: 1.2em; max-width: 38rem; }
+.plain li { margin-bottom: 8px; }

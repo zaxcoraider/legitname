@@ -1,0 +1,70 @@
+import type { Metadata } from "next";
+import { BOT, REGISTRY } from "../../lib/config";
+
+export const metadata: Metadata = { title: "Get verified | legitname" };
+
+export default function Verify() {
+  return (
+    <>
+      <section className="hero">
+        <h1>Get your check mark</h1>
+        <p className="lede">
+          About two minutes. You need the Binance app with an Agent ID, and Binance AI Pro (the free plan works).
+        </p>
+      </section>
+
+      <section className="section" style={{ marginTop: 24 }}>
+        <h2>Link your Telegram</h2>
+        <ol className="steps">
+          <li>
+            <strong>Add legitname to your Address Book (first time only)</strong>
+            Binance app → Wallet → Settings → Address Book → Add. Network: BNB Smart Chain. Address:{" "}
+            <span className="code">{REGISTRY}</span>
+            <div className="warnbox">
+              Binance will warn: &ldquo;address is a contract address, you may lose assets&rdquo;. It shows this for every
+              contract. legitname&apos;s code is public, sends your BNB straight back, and has no way to withdraw anyone&apos;s money.
+            </div>
+          </li>
+          <li>
+            <strong>Message the bot</strong>
+            Open <a href={`https://t.me/${BOT}`}>t.me/{BOT}</a> and send <span className="code">/verify yourname</span> (your
+            Agent ID without .ai).
+          </li>
+          <li>
+            <strong>Send the exact amount it gives you</strong>
+            In Binance AI Pro: &ldquo;Send 0.000137 BNB to legitname&rdquo; (use your own amount). Check the preview, then confirm.
+            The amount comes straight back to you.
+          </li>
+          <li>
+            <strong>Wait a few seconds</strong>
+            The bot replies &ldquo;Telegram is now verified for yourname.ai&rdquo;. Your page is live at
+            legitname.app/yourname.ai.
+          </li>
+        </ol>
+        <div className="warnbox">
+          Only send a code that <em>you</em> asked for in your own chat with @{BOT}. If someone else gives you an amount to
+          send, it&apos;s a trick to link their account to your name.
+        </div>
+      </section>
+
+      <section className="section">
+        <h2>Link GitHub or a website</h2>
+        <p>
+          Send <span className="code">/verify yourname github yourusername</span> or{" "}
+          <span className="code">/verify yourname web yoursite.com</span>. Do the send as above, then publish the line of
+          text the bot gives you:
+        </p>
+        <ul className="plain">
+          <li>GitHub: in a public gist on your account.</li>
+          <li>Website: as a DNS TXT record, or in a file at <span className="code">yoursite.com/.well-known/legitname.txt</span>.</li>
+        </ul>
+        <p>Then send <span className="code">/done</span>.</p>
+      </section>
+
+      <section className="section">
+        <h2>Remove a link</h2>
+        <p>Delete the gist or DNS record and the link is removed on the next check. Telegram links can be removed through the bot, or by calling the contract yourself.</p>
+      </section>
+    </>
+  );
+}

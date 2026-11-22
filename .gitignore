@@ -1,0 +1,27 @@
+# Local notes and tool settings (not part of the project)
+private/
+CLAUDE.local.md
+.claude/
+
+# Secrets - never commit
+.env
+.env.*
+*.key
+*.pem
+
+# macOS
+.DS_Store
+
+# Foundry build output
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# Backend
+node_modules/
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+web/.next/
+web/next-env.d.ts

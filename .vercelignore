@@ -1,0 +1,13 @@
+# Local notes and tool settings (not part of the project)
+private/
+CLAUDE.local.md
+.claude/
+
+# Secrets - never commit
+.env
+.env.*
+*.key
+*.pem
+
+# macOS
+.DS_Store

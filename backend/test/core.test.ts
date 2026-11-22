@@ -1,0 +1,201 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { keccak256, toBytes, type Address, type Hex } from "viem";
+import { allocateCode, formatBnb, MICRO, PANIC_CODE, CLEAR_CODE } from "../src/codes.js";
+import { linkKey, normalizeAccount, normalizeHandle } from "../src/links.js";
+import { openDb, Store } from "../src/db.js";
+import { Legitname, parseQuery } from "../src/service.js";
+import { fmtCheck } from "../src/bot.js";
+import type { Chain, RegistryEvent } from "../src/chain.js";
+import type { Proofs } from "../src/proofs.js";
+
+const BOB = "0x00000000000000000000000000000000000000b0" as Address;
+const EVE = "0x00000000000000000000000000000000000000e0" as Address;
+const ZERO = "0x0000000000000000000000000000000000000000" as Address;
+
+class FakeChain implements Chain {
+  owners: Record<string, Address> = { bob: BOB, eve: EVE };
+  links: { holder: Address; key: Hex; proof: Hex }[] = [];
+  failNext = false;
+  async ownerOfHandle(h: string) { return this.owners[h] ?? ZERO; }
+  async latestBlock() { return 100n; }
+  async blockTime() { return 1_000; }
+  async registryEvents(): Promise<RegistryEvent[]> { return []; }
+  async setLink(holder: Address, key: Hex, proof: Hex) {
+    if (this.failNext) { this.failNext = false; throw new Error("rpc down"); }
+    this.links.push({ holder, key, proof });
+    return ("0x" + "11".repeat(32)) as Hex;
+  }
+  async removeLink() { return ("0x" + "22".repeat(32)) as Hex; }
+}
+
+let n = 0;
+const tx = () => ("0x" + (++n).toString(16).padStart(64, "0")) as Hex;
+const ping = (holder: Address, handle: string, amount: bigint): RegistryEvent => ({ kind: "Ping", holder, handle, amount, tx: tx(), logIndex: 0, block: 1n });
+
+describe("codes", () => {
+  it("never hands out reserved or used codes, stays in range", () => {
+    const used = new Set<bigint>();
+    for (let i = 0; i < 898; i++) used.add(allocateCode(used));
+    expect(used.has(PANIC_CODE)).toBe(false);
+    expect(used.has(CLEAR_CODE)).toBe(false);
+    for (const c of used) { expect(c >= 100n * MICRO && c <= 999n * MICRO).toBe(true); }
+    expect(() => allocateCode(used)).toThrow();
+  });
+  it("formats", () => {
+    expect(formatBnb(137n * MICRO)).toBe("0.000137");
+    expect(formatBnb(10n ** 18n)).toBe("1");
+  });
+});
+
+describe("links", () => {
+  it("matches the contract's key format", () => {
+    expect(linkKey("telegram", "111")).toBe(keccak256(toBytes("telegram:111")));
+  });
+  it("normalizes", () => {
+    expect(normalizeAccount("github", "https://github.com/Bob-Dev/")).toBe("bob-dev");
+    expect(normalizeAccount("web", "https://www.Bob.com/path")).toBe("bob.com");
+    expect(normalizeAccount("x", "@Bob_1")).toBe("bob_1");
+    expect(() => normalizeAccount("telegram", "@bob")).toThrow();
+    expect(normalizeHandle("Bob.ai")).toBe("bob");
+    expect(normalizeHandle("ab")).toBeNull();
+  });
+  it("parses queries", () => {
+    expect(parseQuery("bob.ai")).toEqual({ kind: "name", handle: "bob" });
+    expect(parseQuery("@Bob")).toMatchObject({ kind: "label", label: "@bob", platforms: ["telegram"] });
+    expect(parseQuery("https://t.me/bob")).toMatchObject({ label: "@bob", platforms: ["telegram"] });
+    expect(parseQuery("github.com/bob-dev")).toMatchObject({ label: "bob-dev", platforms: ["github"] });
+    expect(parseQuery("bob.com")).toMatchObject({ label: "bob.com", platforms: ["web"] });
+    expect(parseQuery("tg:42")).toEqual({ kind: "telegramId", id: "42" });
+    expect(parseQuery("!!")).toBeNull();
+  });
+});
+
+describe("verification flow", () => {
+  let store: Store, chain: FakeChain, svc: Legitname, sent: [string, string][], now: number, proofOk: boolean;
+  beforeEach(() => {
+    store = new Store(openDb(":memory:"));
+    chain = new FakeChain();
+    sent = [];
+    now = 10_000;
+    proofOk = false;
+    const proofs: Proofs = { check: async () => proofOk };
+    svc = new Legitname(store, chain, proofs, {
+      sessionMinutes: 30,
+      notify: async (c, t) => { sent.push([c, t]); },
+      now: () => now,
+      claimTime: async () => now - 5 * 86_400,
+    });
+  });
+
+  const startTg = (handle = "bob", tgId = "111") =>
+    svc.startSession({ handle, platform: "telegram", accountRaw: tgId, accountLabel: "@bob", chatId: tgId });
+
+  it("telegram: ping with the right code from the right wallet links the account", async () => {
+    const r = await startTg();
+    expect(r.ok).toBe(true);
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
+    expect(chain.links).toHaveLength(1);
+    expect(chain.links[0]!.key).toBe(linkKey("telegram", "111"));
+    expect(chain.links[0]!.holder).toBe(BOB);
+    expect(sent.at(-1)![1]).toContain("verified for bob.ai");
+    const c = await svc.check("@bob");
+    expect(c.status).toBe("verified");
+    expect(c.handle).toBe("bob");
+    expect(c.matched?.fresh).toBe(true);
+    expect(c.idAgeDays).toBe(5);
+  });
+
+  it("rejects unclaimed names", async () => {
+    const r = await startTg("nobody");
+    expect(r.ok).toBe(false);
+  });
+
+  it("ignores the right code from the WRONG wallet (scammer can't claim bob's code)", async () => {
+    const r = await startTg();
+    await svc.handleEvents([ping(EVE, "eve", r.session!.codeWei)]);
+    expect(chain.links).toHaveLength(0);
+    // bob can still complete it
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
+    expect(chain.links).toHaveLength(1);
+  });
+
+  it("ignores a wrong amount and an expired session", async () => {
+    const r = await startTg();
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei + MICRO)]);
+    expect(chain.links).toHaveLength(0);
+    now += 31 * 60;
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
+    expect(chain.links).toHaveLength(0);
+  });
+
+  it("the same event is processed once", async () => {
+    const r = await startTg();
+    const ev = ping(BOB, "bob", r.session!.codeWei);
+    await svc.handleEvents([ev, ev]);
+    await svc.handleEvents([ev]);
+    expect(chain.links).toHaveLength(1);
+  });
+
+  it("a new /verify cancels the old code for the same account", async () => {
+    const a = await startTg();
+    const b = await startTg();
+    await svc.handleEvents([ping(BOB, "bob", a.session!.codeWei)]);
+    expect(chain.links).toHaveLength(0);
+    await svc.handleEvents([ping(BOB, "bob", b.session!.codeWei)]);
+    expect(chain.links).toHaveLength(1);
+  });
+
+  it("github: needs both the ping and the published proof", async () => {
+    const r = await svc.startSession({ handle: "bob", platform: "github", accountRaw: "bob-dev", accountLabel: "bob-dev", chatId: "111" });
+    expect(r.proof).toMatch(/^legitname-verify=bob\.ai:[0-9a-f]{12}$/);
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
+    expect(chain.links).toHaveLength(0);
+    proofOk = true;
+    await svc.tryPendingProofs();
+    expect(chain.links).toHaveLength(1);
+    expect((await svc.check("github.com/bob-dev")).status).toBe("verified");
+  });
+
+  it("a failed chain write marks the session failed and tells the user", async () => {
+    const r = await startTg();
+    chain.failNext = true;
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
+    expect(store.getSession(r.session!.id)!.status).toBe("failed");
+    expect(sent.at(-1)![1]).toContain("went wrong");
+  });
+
+  it("panic + clear request: state, notifications, check output", async () => {
+    const r = await startTg();
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
+    await svc.handleEvents([{ kind: "PanicSet", holder: BOB, handle: "bob", tx: tx(), logIndex: 0, block: 2n }]);
+    let c = await svc.check("bob.ai");
+    expect(c.panic).not.toBeNull();
+    expect(fmtCheck(c)).toContain("COMPROMISED");
+    expect(sent.at(-1)![0]).toBe("111");
+    expect(sent.at(-1)![1]).toContain("panic flag is now ON");
+
+    await svc.handleEvents([{ kind: "PanicClearRequested", holder: BOB, handle: "bob", clearAt: BigInt(now + 72 * 3600), tx: tx(), logIndex: 0, block: 3n }]);
+    expect(sent.at(-1)![1]).toContain("CLEAR");
+    c = await svc.check("bob.ai");
+    expect(c.panic).not.toBeNull();
+    now += 72 * 3600;
+    c = await svc.check("bob.ai");
+    expect(c.panic).toBeNull();
+  });
+
+  it("unknown account → not linked; holder removal is mirrored", async () => {
+    expect((await svc.check("@stranger")).status).toBe("not_linked");
+    expect(fmtCheck(await svc.check("@stranger"))).toContain("NOT linked");
+    const r = await startTg();
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
+    await svc.handleEvents([{ kind: "LinkRemoved", holder: BOB, linkKey: linkKey("telegram", "111"), byHolder: true, tx: tx(), logIndex: 0, block: 4n }]);
+    expect((await svc.check("@bob")).status).toBe("not_linked");
+  });
+
+  it("check by numeric telegram id (reply-to) beats a copied username", async () => {
+    const r = await startTg();
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
+    expect((await svc.check("tg:111")).status).toBe("verified");
+    expect((await svc.check("tg:999")).status).toBe("not_linked"); // a fake with the same display name
+  });
+});

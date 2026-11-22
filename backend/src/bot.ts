@@ -1,0 +1,119 @@
+// Telegram bot: /verify, /check, /panic, /done, /help.
+import { Bot, type Context } from "grammy";
+import type { Address } from "viem";
+import { formatBnb, PANIC_CODE, CLEAR_CODE } from "./codes.js";
+import { normalizeHandle, isPlatform } from "./links.js";
+import { labelOf, type CheckResult, type Legitname } from "./service.js";
+
+export const HELP = `legitname: is this really bob.ai?
+
+/verify yourname — link THIS Telegram account to yourname.ai
+/verify yourname github <user> — link a GitHub account
+/verify yourname web <domain> — link a website
+/check @user | link | name.ai — is it verified?
+/panic — how to flag your name as compromised
+Reply to someone's message with /check to check them.`;
+
+export function fmtCheck(r: CheckResult): string {
+  if (r.status === "bad_query") return "I couldn't read that. Try /check @user, a link, or name.ai";
+  if (r.status === "no_such_name") return `❌ ${r.handle}.ai is not a claimed Agent ID.`;
+  const lines: string[] = [];
+  if (r.panic) {
+    lines.push(`🚨 ${r.handle}.ai says its wallet/agent may be COMPROMISED. Don't send money or trust its messages.`);
+  }
+  if (r.status === "not_linked") {
+    if (!r.handle) return `❌ ${r.query} is NOT linked to any Agent ID on legitname.\nBe careful if it claims to be official.`;
+    lines.push(`${r.handle}.ai has no verified accounts yet.`);
+  } else {
+    if (r.matched) {
+      lines.push(`✅ ${labelOf(r.matched.platform, r.matched.label)} belongs to ${r.handle}.ai`);
+      if (r.matched.fresh) lines.push(`⚠️ Linked less than 24 hours ago.`);
+    } else lines.push(`✅ ${r.handle}.ai`);
+    const others = (r.links ?? [])
+      .filter((l) => !(r.matched && l.platform === r.matched.platform && l.label === r.matched.label))
+      .map((l) => labelOf(l.platform, l.label));
+    if (others.length) lines.push(`${r.matched ? "Also verified" : "Verified"}: ${others.join(" · ")}`);
+  }
+  if (r.idAgeDays != null) lines.push(`Agent ID age: ${r.idAgeDays} days`);
+  lines.push(`"Verified" means these accounts belong to this name. It is not a safety guarantee.`);
+  return lines.join("\n");
+}
+
+export function makeBot(p: {
+  token: string;
+  service: Legitname;
+  registry: Address;
+  sessionMinutes: number;
+}): Bot {
+  const bot = new Bot(p.token);
+  const label = (ctx: Context) =>
+    ctx.from?.username ? `@${ctx.from.username}` : (ctx.from?.first_name ?? "your account");
+
+  bot.command(["start", "help"], (ctx) => ctx.reply(HELP));
+
+  bot.command("verify", async (ctx) => {
+    if (ctx.chat.type !== "private") return ctx.reply("Please DM me to verify: t.me/" + ctx.me.username);
+    const [name, platformRaw, account] = (ctx.match ?? "").trim().split(/\s+/);
+    if (!name || !normalizeHandle(name)) return ctx.reply("Send: /verify yourname   (your Agent ID, without .ai)");
+    const platform = (platformRaw ?? "telegram").toLowerCase();
+    if (!isPlatform(platform) || platform === "x") return ctx.reply("Platforms: telegram (default), github, web");
+    if (platform !== "telegram" && !account) return ctx.reply(`Send: /verify ${name} ${platform} <${platform === "web" ? "domain" : "username"}>`);
+
+    const r = await p.service.startSession({
+      handle: name,
+      platform,
+      accountRaw: platform === "telegram" ? String(ctx.from!.id) : account!,
+      accountLabel: platform === "telegram" ? label(ctx) : account!,
+      chatId: String(ctx.chat.id),
+    });
+    if (!r.ok) return ctx.reply(`❌ ${r.error}`);
+    const h = normalizeHandle(name)!;
+    const what = platform === "telegram" ? `this Telegram account (${label(ctx)})` : `${platform} ${account}`;
+    let msg =
+      `To link ${what} to ${h}.ai:\n\n` +
+      `1. Open Binance AI Pro (the wallet that holds ${h}.ai).\n` +
+      `2. Send EXACTLY ${r.amount} BNB to the legitname contract:\n${p.registry}\n` +
+      `   (Add it to your Address Book first. Binance will warn it's a contract: that's normal.)\n` +
+      `3. The BNB comes straight back to you. You only pay a tiny gas fee.\n\n` +
+      `⏳ This code works for ${p.sessionMinutes} minutes.\n` +
+      `🔒 Only send this if YOU typed /verify here. Never send a code someone else gave you.`;
+    if (r.proof) {
+      msg += `\n\nAlso publish this exact text, then send /done:\n${r.proof}\n` +
+        (platform === "github" ? `(in a public gist on github.com/${account})` : `(as a DNS TXT record of ${account}, or in https://${account}/.well-known/legitname.txt)`);
+    }
+    return ctx.reply(msg);
+  });
+
+  bot.command("done", async (ctx) => {
+    await p.service.tryPendingProofs();
+    return ctx.reply("Checked. If your send and proof are both in, you'll get a ✅ message.");
+  });
+
+  bot.command("check", async (ctx) => {
+    const q = (ctx.match ?? "").trim();
+    const replied = ctx.message?.reply_to_message?.from;
+    let r: CheckResult;
+    if (!q && replied) {
+      // Strongest check: by the numeric Telegram id, which can't be faked by copying a name.
+      r = await p.service.check(`tg:${replied.id}`);
+      if (r.status === "not_linked") r.query = replied.username ? `@${replied.username}` : replied.first_name;
+    } else if (q) {
+      r = await p.service.check(q);
+    } else {
+      return ctx.reply("Send /check @user, a link, or name.ai, or reply to a message with /check");
+    }
+    return ctx.reply(fmtCheck(r));
+  });
+
+  bot.command("panic", (ctx) =>
+    ctx.reply(
+      `If your wallet or agent is hacked:\n` +
+        `Send ${formatBnb(PANIC_CODE)} BNB from the wallet that holds your Agent ID to:\n${p.registry}\n` +
+        `Your name shows 🚨 to everyone at once. The BNB comes back to you.\n\n` +
+        `To clear it later: send ${formatBnb(CLEAR_CODE)} BNB. It clears after 72 hours (so a thief can't quietly undo it).`,
+    ),
+  );
+
+  bot.catch((err) => console.error("bot error:", err.message));
+  return bot;
+}

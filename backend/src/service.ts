@@ -1,0 +1,294 @@
+// The core: sessions, matching Pings to sessions, writing links, answering checks.
+import { randomBytes } from "node:crypto";
+import type { Address, Hex } from "viem";
+import { allocateCode, formatBnb } from "./codes.js";
+import { isZero, type Chain, type RegistryEvent } from "./chain.js";
+import { linkKey, normalizeAccount, normalizeHandle, type Platform } from "./links.js";
+import { proofText, type Proofs } from "./proofs.js";
+import type { Link, Session, Store } from "./db.js";
+
+export type Notify = (chatId: string, text: string) => Promise<void>;
+
+export interface StartResult {
+  ok: boolean;
+  error?: string;
+  session?: Session;
+  amount?: string; // e.g. "0.000137"
+  proof?: string; // text to publish (GitHub/web)
+}
+
+export interface CheckResult {
+  status: "verified" | "not_linked" | "no_such_name" | "bad_query";
+  query: string;
+  handle?: string;
+  links?: { platform: Platform; label: string; linkedAt: number; fresh: boolean }[];
+  matched?: { platform: Platform; label: string; linkedAt: number; fresh: boolean };
+  panic?: { since: number; clearAt: number | null } | null;
+  idAgeDays?: number | null;
+}
+
+const DAY = 86_400;
+
+export class Legitname {
+  private claimTimeCache = new Map<string, number | null>();
+
+  constructor(
+    private store: Store,
+    private chain: Chain,
+    private proofs: Proofs,
+    private opts: {
+      sessionMinutes: number;
+      notify: Notify;
+      now?: () => number; // unix seconds
+      claimTime?: (handle: string) => Promise<number | null>;
+      log?: (msg: string) => void;
+    },
+  ) {}
+
+  private now = () => this.opts.now?.() ?? Math.floor(Date.now() / 1000);
+  private log = (m: string) => this.opts.log?.(m);
+
+  // ---------- sessions ----------
+
+  async startSession(p: {
+    handle: string;
+    platform: Platform;
+    accountRaw: string;
+    accountLabel: string;
+    chatId: string | null;
+  }): Promise<StartResult> {
+    const handle = normalizeHandle(p.handle);
+    if (!handle) return { ok: false, error: "That is not a valid Agent ID name (3–20 lowercase letters/digits)." };
+    let accountId: string;
+    try {
+      accountId = normalizeAccount(p.platform, p.accountRaw);
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
+    }
+    const holder = await this.chain.ownerOfHandle(handle);
+    if (isZero(holder)) return { ok: false, error: `${handle}.ai is not claimed by anyone.` };
+
+    const now = this.now();
+    this.store.expireOld(now);
+    this.store.cancelOpenFor(p.platform, accountId);
+    const codeWei = allocateCode(this.store.codesInUse(now));
+    const token = randomBytes(6).toString("hex");
+    const session = this.store.insertSession({
+      handle,
+      holder,
+      platform: p.platform,
+      accountId,
+      accountLabel: p.accountLabel,
+      codeWei,
+      proofToken: token,
+      chatId: p.chatId,
+      createdAt: now,
+      expiresAt: now + this.opts.sessionMinutes * 60,
+    });
+    return {
+      ok: true,
+      session,
+      amount: formatBnb(codeWei),
+      proof: p.platform === "telegram" ? undefined : proofText(handle, token),
+    };
+  }
+
+  // ---------- chain events ----------
+
+  async handleEvents(events: RegistryEvent[]): Promise<void> {
+    for (const ev of events) {
+      if (!this.store.markPingSeen(ev.tx, ev.logIndex)) continue; // already handled
+      try {
+        await this.handleEvent(ev);
+      } catch (e) {
+        this.log(`event ${ev.kind} ${ev.tx} failed: ${(e as Error).message}`);
+      }
+    }
+  }
+
+  private async handleEvent(ev: RegistryEvent): Promise<void> {
+    switch (ev.kind) {
+      case "Ping":
+        return this.onPing(ev.holder, ev.handle, ev.amount, ev.tx);
+      case "PanicSet": {
+        const t = await this.chain.blockTime(ev.block);
+        this.store.setPanic(ev.holder.toLowerCase(), ev.handle, t, null);
+        await this.notifyHandle(ev.handle,
+          `🚨 The panic flag is now ON for ${ev.handle}.ai. Anyone checking this name sees a warning.\n` +
+          `If this wasn't you, your wallet may be in someone else's hands.`);
+        return;
+      }
+      case "PanicClearRequested": {
+        this.store.setPanic(ev.holder.toLowerCase(), ev.handle, null, Number(ev.clearAt));
+        await this.notifyHandle(ev.handle,
+          `⚠️ Someone asked to CLEAR the panic flag of ${ev.handle}.ai. It clears in 72 hours.\n` +
+          `If this wasn't you, send the panic amount again to cancel it.`);
+        return;
+      }
+      case "LinkRemoved":
+        this.store.deleteLink(ev.linkKey);
+        return;
+      case "LinkSet":
+        return; // written by us; already stored
+    }
+  }
+
+  private async onPing(holder: Address, handle: string, amount: bigint, tx: Hex): Promise<void> {
+    const now = this.now();
+    const session = this.store.findWaitingByCode(amount, now);
+    if (!session) {
+      this.log(`ping ${tx} from ${handle}.ai (${formatBnb(amount)}) matches no open session`);
+      return;
+    }
+    // The code must come from the wallet that holds the session's name.
+    if (session.handle !== handle || session.holder.toLowerCase() !== holder.toLowerCase()) {
+      this.log(`ping ${tx}: code belongs to ${session.handle}.ai, but sender is ${handle}.ai — ignored`);
+      return;
+    }
+    this.store.updateSession(session.id, { pingTx: tx, status: "waiting_proof", expiresAt: now + this.opts.sessionMinutes * 60 });
+    const s = this.store.getSession(session.id)!;
+    if (s.platform === "telegram") {
+      await this.link(s);
+      return;
+    }
+    await this.say(s, `✅ Send received from ${handle}.ai. Now publish the proof text, then send /done.`);
+    await this.tryProof(s);
+  }
+
+  /** Re-check account proofs for sessions that already have their Ping. */
+  async tryPendingProofs(): Promise<void> {
+    this.store.expireOld(this.now());
+    for (const s of this.store.sessionsWithStatus("waiting_proof")) await this.tryProof(s);
+  }
+
+  async tryProof(s: Session): Promise<boolean> {
+    if (s.status !== "waiting_proof") return false;
+    const ok = await this.proofs.check(s.platform, s.accountId, proofText(s.handle, s.proofToken));
+    if (ok) await this.link(s);
+    return ok;
+  }
+
+  private async link(s: Session): Promise<void> {
+    const key = linkKey(s.platform, s.accountId);
+    this.store.updateSession(s.id, { status: "linking" });
+    try {
+      const linkTx = await this.chain.setLink(s.holder, key, s.pingTx!);
+      this.store.upsertLink({
+        linkKey: key,
+        handle: s.handle,
+        holder: s.holder,
+        platform: s.platform,
+        accountId: s.accountId,
+        accountLabel: s.accountLabel,
+        pingTx: s.pingTx!,
+        linkTx,
+        linkedAt: this.now(),
+      });
+      this.store.updateSession(s.id, { status: "done", linkTx });
+      await this.say(s, `✅ ${labelOf(s.platform, s.accountLabel)} is now verified for ${s.handle}.ai.`);
+    } catch (e) {
+      this.store.updateSession(s.id, { status: "failed", error: (e as Error).message });
+      await this.say(s, `Something went wrong writing your link. Please try /verify again in a few minutes.`);
+      throw e;
+    }
+  }
+
+  private async say(s: Session, text: string) {
+    if (s.chatId) await this.opts.notify(s.chatId, text).catch(() => {});
+  }
+
+  /** Tell the owner of a name (via their verified Telegram) about something on-chain. */
+  private async notifyHandle(handle: string, text: string) {
+    for (const l of this.store.linksOfHandle(handle)) {
+      if (l.platform === "telegram") await this.opts.notify(l.accountId, text).catch(() => {});
+    }
+  }
+
+  // ---------- checks ----------
+
+  async check(raw: string): Promise<CheckResult> {
+    const q = raw.trim();
+    const parsed = parseQuery(q);
+    if (!parsed) return { status: "bad_query", query: q };
+
+    if (parsed.kind === "name") return this.profile(parsed.handle, q);
+
+    let link: Link | undefined;
+    if (parsed.kind === "telegramId") {
+      link = this.store.linkByKey(linkKey("telegram", parsed.id));
+    } else if (parsed.kind === "label") {
+      for (const p of parsed.platforms) {
+        if (p === "telegram") link = this.store.linkByLabel("telegram", parsed.label);
+        else {
+          try { link = this.store.linkByKey(linkKey(p, normalizeAccount(p, parsed.label))); } catch { /* invalid for p */ }
+        }
+        if (link) break;
+      }
+    }
+    if (!link) {
+      return { status: "not_linked", query: q };
+    }
+    const prof = await this.profile(link.handle, q);
+    return { ...prof, status: "verified", matched: this.linkView(link) };
+  }
+
+  private linkView(l: Link) {
+    return { platform: l.platform, label: l.accountLabel, linkedAt: l.linkedAt, fresh: this.now() - l.linkedAt < DAY };
+  }
+
+  async profile(handleRaw: string, query: string): Promise<CheckResult> {
+    const handle = normalizeHandle(handleRaw);
+    if (!handle) return { status: "bad_query", query };
+    const holder = await this.chain.ownerOfHandle(handle);
+    if (isZero(holder)) return { status: "no_such_name", query, handle };
+    const links = this.store.linksOfHandle(handle).map((l) => this.linkView(l));
+    const p = this.store.panicOf(handle);
+    const now = this.now();
+    const panicked = p?.since != null && (p.clearAt == null || now < p.clearAt);
+    return {
+      status: links.length ? "verified" : "not_linked",
+      query,
+      handle,
+      links,
+      panic: panicked ? { since: p!.since!, clearAt: p!.clearAt } : null,
+      idAgeDays: await this.idAgeDays(handle),
+    };
+  }
+
+  private async idAgeDays(handle: string): Promise<number | null> {
+    if (!this.opts.claimTime) return null;
+    if (!this.claimTimeCache.has(handle)) this.claimTimeCache.set(handle, await this.opts.claimTime(handle).catch(() => null));
+    const t = this.claimTimeCache.get(handle);
+    return t == null ? null : Math.floor((this.now() - t) / DAY);
+  }
+}
+
+export function labelOf(p: Platform, label: string): string {
+  const name = { telegram: "Telegram", github: "GitHub", web: "Website", x: "X" }[p];
+  return `${name} ${label}`;
+}
+
+type Query =
+  | { kind: "name"; handle: string }
+  | { kind: "telegramId"; id: string }
+  | { kind: "label"; label: string; platforms: Platform[] };
+
+/** "tg:123", "@bob", "t.me/bob", "x.com/bob", "github.com/bob", "bob.com", "bob.ai", "bob". */
+export function parseQuery(q: string): Query | null {
+  const s = q.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "");
+  if (!s) return null;
+  if (/^[a-z0-9]{3,20}\.ai$/.test(s)) return { kind: "name", handle: s.slice(0, -3) };
+  const tg = s.match(/^tg:(\d{1,20})$/);
+  if (tg) return { kind: "telegramId", id: tg[1]! };
+  let m = s.match(/^(?:t\.me|telegram\.me)\/([a-z0-9_]{3,32})/);
+  if (m) return { kind: "label", label: `@${m[1]}`, platforms: ["telegram"] };
+  m = s.match(/^(?:x\.com|twitter\.com)\/([a-z0-9_]{1,15})/);
+  if (m) return { kind: "label", label: m[1]!, platforms: ["x"] };
+  m = s.match(/^github\.com\/([a-z0-9-]{1,39})/);
+  if (m) return { kind: "label", label: m[1]!, platforms: ["github"] };
+  m = s.match(/^@([a-z0-9_]{3,32})$/);
+  if (m) return { kind: "label", label: `@${m[1]}`, platforms: ["telegram"] };
+  if (/^([a-z0-9-]{1,63}\.)+[a-z]{2,63}(\/.*)?$/.test(s)) return { kind: "label", label: s.split("/")[0]!, platforms: ["web"] };
+  if (/^[a-z0-9]{3,20}$/.test(s)) return { kind: "name", handle: s };
+  return null;
+}
