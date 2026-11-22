@@ -100,12 +100,17 @@ Each handle is reduced to a "skeleton": look-alike characters are folded (`0→o
 
 Only names that verified a **website** (projects and brands) are protected. On real Agent ID data, common first names produce many harmless matches (people share names), while brand names produce real imitations, e.g. existing claims such as `bnance1` and `binanc01`.
 
+## For AI agents
+
+`skills/legitname-check/` is an Agent Skill in the same format as Binance's skills hub. It teaches an agent to check a `name.ai` before sending funds (stop on panic or lookalike), to check "official" accounts and links found in messages, and to help a user verify themselves or raise their panic flag. It only reads, and it never skips the wallet's own preview and the user's confirmation.
+
 ## Repository layout
 
 ```
 contracts/   Foundry project: LegitnameRegistry.sol + unit and BNB Chain fork tests
 backend/     Node + TypeScript: event poller, sessions, proof checks, check API, Telegram bot
 web/         Next.js website: check, profile pages, verify guide, safety page
+skills/      Agent Skill for AI agents (legitname-check)
 ```
 
 ## Run it locally
@@ -145,7 +150,6 @@ Backend settings (environment variables, see `backend/src/config.ts`): `REGISTRY
 ## Roadmap
 
 - Group guard: the bot warns when someone in a group copies a verified admin's name.
-- Agent Skill: lets AI agents check a name or link before sending money or trusting a message.
 - Official statements: "our only contract is 0x…", checkable by anyone.
 
 ## License
