@@ -189,3 +189,6 @@ a:hover { text-decoration-thickness: 2px; }
 @media (min-width: 720px) { .split { grid-template-columns: 1fr 1fr; } }
 .plain { margin: 0; padding-left: 1.2em; max-width: 38rem; }
 .plain li { margin-bottom: 8px; }
+
+.stats { margin: 22px 0 0; color: var(--ink-soft); font-size: 0.97rem; max-width: var(--measure); }
+.stats strong { color: var(--ink); font-variant-numeric: tabular-nums; }

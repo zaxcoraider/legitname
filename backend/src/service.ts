@@ -126,6 +126,12 @@ export class Legitname {
   }
 
   private async handleEvent(ev: RegistryEvent): Promise<void> {
+    // These events are only emitted by a tx the Agent ID holder sent themselves.
+    if (ev.kind === "Ping" || ev.kind === "PanicSet" || ev.kind === "PanicClearRequested") {
+      if (this.store.recordUser(ev.holder, ev.handle, ev.tx, ev.block, this.now())) {
+        this.log(`new user #${this.store.stats().holders}: ${ev.handle}.ai`);
+      }
+    }
     switch (ev.kind) {
       case "Ping":
         return this.onPing(ev.holder, ev.handle, ev.amount, ev.tx);
@@ -276,6 +282,10 @@ export class Legitname {
         `It is NOT ${target}.ai. If it contacts your community as you, it's a fake. ` +
         `Anyone who checks it on legitname sees this warning.`);
     }
+  }
+
+  stats() {
+    return this.store.stats();
   }
 
   // ---------- checks ----------

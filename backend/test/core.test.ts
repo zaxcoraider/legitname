@@ -280,3 +280,17 @@ describe("lookalike alarm", () => {
     expect(store.protectedNames()).toEqual(["legitname"]);
   });
 });
+
+describe("user counter", () => {
+  it("counts unique holders who sent a tx (ping or panic), not verifier writes", async () => {
+    const store = new Store(openDb(":memory:"));
+    const chain = new FakeChain();
+    const svc = new Legitname(store, chain, { check: async () => false }, { sessionMinutes: 30, notify: async () => {}, now: () => 10_000 });
+    const r = await svc.startSession({ handle: "bob", platform: "telegram", accountRaw: "1", accountLabel: "@b", chatId: "1" });
+    await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]); // bob: user 1 (+ a verifier link write)
+    await svc.handleEvents([ping(BOB, "bob", 123n * MICRO)]); // bob again: still 1
+    await svc.handleEvents([{ kind: "PanicSet", holder: EVE, handle: "eve", tx: tx(), logIndex: 0, block: 9n }]); // eve: 2
+    await svc.handleEvents([{ kind: "LinkSet", holder: BOB, linkKey: linkKey("telegram", "1"), tx: tx(), logIndex: 0, block: 9n }]);
+    expect(svc.stats()).toEqual({ holders: 2, links: 1, projects: 0 });
+  });
+});

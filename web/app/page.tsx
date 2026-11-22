@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Checker } from "../components/Checker";
+import { Stats } from "../components/Stats";
 import { BOT, PANIC_AMOUNT, CLEAR_AMOUNT } from "../lib/config";
 
 export default function Home() {
@@ -12,6 +13,7 @@ export default function Home() {
           legitname tells you if it truly belongs to that name.
         </p>
         <Checker />
+        <Stats />
       </section>
 
       <section className="section">

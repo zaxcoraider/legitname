@@ -68,6 +68,10 @@ export function openDb(path: string): Database {
       panic_since INTEGER, clear_at INTEGER
     );
     CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS users (
+      holder TEXT PRIMARY KEY, handle TEXT NOT NULL, first_tx TEXT NOT NULL,
+      first_block INTEGER NOT NULL, first_seen INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS lookalikes (
       handle TEXT PRIMARY KEY, target TEXT NOT NULL, block INTEGER NOT NULL, seen_at INTEGER NOT NULL
     );
@@ -237,6 +241,23 @@ export class Store {
     const r = this.db.prepare(`SELECT panic_since, clear_at FROM panics WHERE handle = ?`).get(handle) as Row | undefined;
     if (!r) return undefined;
     return { since: r.panic_since === null ? null : Number(r.panic_since), clearAt: r.clear_at === null ? null : Number(r.clear_at) };
+  }
+
+  // ---- users (unique Agent ID holders who sent a tx to the contract) ----
+  recordUser(holder: string, handle: string, tx: string, block: bigint, now: number): boolean {
+    const r = this.db
+      .prepare(`INSERT OR IGNORE INTO users (holder, handle, first_tx, first_block, first_seen) VALUES (?,?,?,?,?)`)
+      .run(holder.toLowerCase(), handle, tx, Number(block), now);
+    return Number(r.changes) === 1;
+  }
+
+  stats(): { holders: number; links: number; projects: number } {
+    const one = (q: string) => Number((this.db.prepare(q).get() as Row).n);
+    return {
+      holders: one(`SELECT COUNT(*) AS n FROM users`),
+      links: one(`SELECT COUNT(*) AS n FROM links`),
+      projects: one(`SELECT COUNT(DISTINCT handle) AS n FROM links WHERE platform = 'web'`),
+    };
   }
 
   // ---- protected names + lookalikes ----

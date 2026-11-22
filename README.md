@@ -143,6 +143,17 @@ cd ../web && npm install && npm run dev
 
 Backend settings (environment variables, see `backend/src/config.ts`): `REGISTRY_ADDRESS`, `BSC_RPC_URL`, `VERIFIER_PRIVATE_KEY`, `TELEGRAM_BOT_TOKEN`, `DB_PATH`, `API_PORT`. Never commit a `.env` file.
 
+## Counting users (anyone can verify)
+
+The contract rejects senders without an Agent ID, so every successful transaction to it comes from an Agent ID holder. To recount unique users straight from the chain, without trusting legitname's backend:
+
+```bash
+cd backend && npm install
+REGISTRY=<LegitnameRegistry address> ETHERSCAN_API_KEY=<your key> npx tsx scripts/count-users.ts --names
+```
+
+It lists every successful transaction sent to the contract, keeps unique senders, checks each one against the Agent ID registry (`balanceOf`), and counts those whose first transaction falls inside the hackathon Submission Period (2026-11-18 08:00 → 2026-12-09 08:00 UTC). Without an explorer key it falls back to recent event logs from a public RPC.
+
 ## Agent ID contract used
 
 `0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F` on BNB Chain (`HandleRegistry`): `handleOf(address)`, `ownerOfHandle(string)`, `balanceOf(address)`.
