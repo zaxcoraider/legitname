@@ -2,6 +2,7 @@
 import {
   createPublicClient,
   createWalletClient,
+  decodeAbiParameters,
   http,
   parseAbi,
   parseEventLogs,
@@ -36,6 +37,10 @@ export type RegistryEvent =
   | { kind: "LinkSet"; holder: Address; linkKey: Hex; tx: Hex; logIndex: number; block: bigint }
   | { kind: "LinkRemoved"; holder: Address; linkKey: Hex; byHolder: boolean; tx: Hex; logIndex: number; block: bigint };
 
+/** Agent ID registry: Registered(bytes32 indexed labelhash, address indexed owner, string handle). */
+export const AGENT_ID_REGISTERED_TOPIC =
+  "0x663d34a86c6277aafbd5c6912c96cc5df091e6702ea3ea91b8f378adcbd8a5e5" as const;
+
 export interface Chain {
   ownerOfHandle(handle: string): Promise<Address>;
   latestBlock(): Promise<bigint>;
@@ -44,6 +49,8 @@ export interface Chain {
   /** Sends setLink and waits until it is mined. Returns the tx hash. */
   setLink(holder: Address, linkKey: Hex, proofRef: Hex): Promise<Hex>;
   removeLink(linkKey: Hex): Promise<Hex>;
+  /** New Agent ID claims (handles) in a block range. */
+  agentIdClaims(fromBlock: bigint, toBlock: bigint): Promise<{ handle: string; block: bigint }[]>;
 }
 
 const ZERO = "0x0000000000000000000000000000000000000000";
@@ -112,6 +119,18 @@ export function makeChain(opts: {
     },
     setLink: (holder, linkKey, proofRef) => write("setLink", [holder, linkKey, proofRef]),
     removeLink: (linkKey) => write("removeLink", [linkKey]),
+    async agentIdClaims(fromBlock, toBlock) {
+      const logs = await pub.getLogs({ address: opts.agentId, fromBlock, toBlock });
+      const out: { handle: string; block: bigint }[] = [];
+      for (const l of logs) {
+        if (l.topics[0] !== AGENT_ID_REGISTERED_TOPIC) continue;
+        try {
+          const [handle] = decodeAbiParameters([{ type: "string" }], l.data);
+          out.push({ handle, block: l.blockNumber as bigint });
+        } catch { /* not a string payload */ }
+      }
+      return out;
+    },
   };
 }
 

@@ -6,6 +6,7 @@ import { isZero, type Chain, type RegistryEvent } from "./chain.js";
 import { linkKey, normalizeAccount, normalizeHandle, type Platform } from "./links.js";
 import { proofText, type Proofs } from "./proofs.js";
 import type { Link, Session, Store } from "./db.js";
+import { findImitated } from "./lookalike.js";
 
 export type Notify = (chatId: string, text: string) => Promise<void>;
 
@@ -25,6 +26,8 @@ export interface CheckResult {
   matched?: { platform: Platform; label: string; linkedAt: number; fresh: boolean };
   panic?: { since: number; clearAt: number | null } | null;
   idAgeDays?: number | null;
+  /** This name looks like a verified project name (and is not it). */
+  lookalikeOf?: string | null;
 }
 
 const DAY = 86_400;
@@ -256,6 +259,25 @@ export class Legitname {
     }
   }
 
+  // ---------- lookalike alarm ----------
+
+  /** New Agent ID claims: alert verified projects when a lookalike of their name appears. */
+  async handleClaims(claims: { handle: string; block: bigint }[]): Promise<void> {
+    if (!claims.length) return;
+    const protectedNames = this.store.protectedNames();
+    if (!protectedNames.length) return;
+    for (const c of claims) {
+      const target = findImitated(c.handle, protectedNames);
+      if (!target) continue;
+      if (!this.store.recordLookalike(c.handle, target, c.block, this.now())) continue;
+      this.log(`lookalike: ${c.handle}.ai imitates ${target}.ai`);
+      await this.notifyHandle(target,
+        `⚠️ A new Agent ID was just claimed that looks like yours: ${c.handle}.ai\n` +
+        `It is NOT ${target}.ai. If it contacts your community as you, it's a fake. ` +
+        `Anyone who checks it on legitname sees this warning.`);
+    }
+  }
+
   // ---------- checks ----------
 
   async check(raw: string): Promise<CheckResult> {
@@ -292,7 +314,8 @@ export class Legitname {
     const handle = normalizeHandle(handleRaw);
     if (!handle) return { status: "bad_query", query };
     const holder = await this.chain.ownerOfHandle(handle);
-    if (isZero(holder)) return { status: "no_such_name", query, handle };
+    const lookalikeOf = findImitated(handle, this.store.protectedNames());
+    if (isZero(holder)) return { status: "no_such_name", query, handle, lookalikeOf };
     const links = this.store.linksOfHandle(handle).map((l) => this.linkView(l));
     const p = this.store.panicOf(handle);
     const now = this.now();
@@ -304,6 +327,7 @@ export class Legitname {
       links,
       panic: panicked ? { since: p!.since!, clearAt: p!.clearAt } : null,
       idAgeDays: await this.idAgeDays(handle),
+      lookalikeOf,
     };
   }
 

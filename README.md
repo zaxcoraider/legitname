@@ -26,6 +26,7 @@ legitname lets every Agent ID holder (`name.ai` on BNB Chain) prove which Telegr
 | **Check** | Paste a `@username`, a link, or `name.ai` on the website, or `/check` in Telegram (also by replying to a message). Answer: verified, not linked, or compromised. |
 | **Panic flag** | One send turns on a public 🚨 warning for your name, instantly. Clearing it takes 72 hours, so a thief can't quietly undo it. |
 | **ID age** | Shows how long ago the Agent ID was claimed, a simple signal against brand-new fake names. |
+| **Lookalike alarm** | When a new Agent ID is claimed that imitates a verified project (`iegitname`, `legitname0`, `legitnamesupport`…), the project gets a Telegram alert, and anyone checking the fake name sees "LOOKALIKE: this is NOT legitname.ai". |
 
 ## How Agent ID is used (and why it's essential)
 
@@ -93,6 +94,12 @@ The owner **cannot**: mint, charge fees, upgrade the contract, withdraw funds, c
 
 **Known risk:** if someone tricks a holder into sending a code that the scammer requested, the scammer's account would be linked to the holder's name. The bot warns against this on every code, links show "linked less than 24 hours ago" for a day, and the holder can remove any link with `/unlink`.
 
+## Lookalike detection
+
+Each handle is reduced to a "skeleton": look-alike characters are folded (`0→o`, `1→l`, `i→l`, `5→s`, `rn→m`…), padding words are stripped (`official`, `support`, `admin`, `team`, `real`…), trailing digits and doubled letters are removed. A new name whose skeleton matches a protected name's skeleton (or is one edit away, for names of 6+ letters) is a lookalike.
+
+Only names that verified a **website** (projects and brands) are protected. On real Agent ID data, common first names produce many harmless matches (people share names), while brand names produce real imitations, e.g. existing claims such as `bnance1` and `binanc01`.
+
 ## Repository layout
 
 ```
@@ -137,7 +144,6 @@ Backend settings (environment variables, see `backend/src/config.ts`): `REGISTRY
 
 ## Roadmap
 
-- Lookalike-name alerts: warn verified owners when a similar Agent ID is claimed.
 - Group guard: the bot warns when someone in a group copies a verified admin's name.
 - Agent Skill: lets AI agents check a name or link before sending money or trusting a message.
 - Official statements: "our only contract is 0x…", checkable by anyone.

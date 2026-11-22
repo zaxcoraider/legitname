@@ -18,8 +18,11 @@ Reply to someone's message with /check to check them.`;
 
 export function fmtCheck(r: CheckResult): string {
   if (r.status === "bad_query") return "I couldn't read that. Try /check @user, a link, or name.ai";
-  if (r.status === "no_such_name") return `❌ ${r.handle}.ai is not a claimed Agent ID.`;
   const lines: string[] = [];
+  if (r.lookalikeOf) {
+    lines.push(`⚠️ LOOKALIKE: ${r.handle}.ai is NOT ${r.lookalikeOf}.ai. It looks similar to a verified project name.`);
+  }
+  if (r.status === "no_such_name") return [...lines, `❌ ${r.handle}.ai is not a claimed Agent ID.`].join("\n");
   if (r.panic) {
     lines.push(`🚨 ${r.handle}.ai says its wallet/agent may be COMPROMISED. Don't send money or trust its messages.`);
   }

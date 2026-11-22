@@ -26,6 +26,7 @@ class FakeChain implements Chain {
     return ("0x" + "11".repeat(32)) as Hex;
   }
   async removeLink(_k: Hex) { return ("0x" + "22".repeat(32)) as Hex; }
+  async agentIdClaims() { return []; }
 }
 
 let n = 0;
@@ -237,5 +238,45 @@ describe("unlink", () => {
     expect(await svc.unlinkTelegramSelf("777")).toBe("bob");
     expect(chain.removed).toEqual([linkKey("telegram", "777")]);
     expect(await svc.unlinkTelegramSelf("777")).toBeNull();
+  });
+});
+
+describe("lookalike alarm", () => {
+  let store: Store, chain: FakeChain, svc: Legitname, sent: [string, string][];
+  beforeEach(async () => {
+    store = new Store(openDb(":memory:"));
+    chain = new FakeChain();
+    chain.owners.legitname = "0x00000000000000000000000000000000000000aa" as Address;
+    chain.owners.iegitname = EVE;
+    sent = [];
+    let proof = false;
+    svc = new Legitname(store, chain, { check: async () => proof }, { sessionMinutes: 30, notify: async (c, t) => { sent.push([c, t]); }, now: () => 10_000 });
+    // legitname.ai verifies Telegram (chat 500) and a website -> becomes protected
+    const t = await svc.startSession({ handle: "legitname", platform: "telegram", accountRaw: "500", accountLabel: "@legit", chatId: "500" });
+    await svc.handleEvents([ping(chain.owners.legitname!, "legitname", t.session!.codeWei)]);
+    const w = await svc.startSession({ handle: "legitname", platform: "web", accountRaw: "legitname.app", accountLabel: "legitname.app", chatId: "500" });
+    await svc.handleEvents([ping(chain.owners.legitname!, "legitname", w.session!.codeWei)]);
+    proof = true;
+    await svc.tryPendingProofs();
+  });
+
+  it("alerts the verified owner once when a lookalike is claimed", async () => {
+    await svc.handleClaims([{ handle: "iegitname", block: 5n }, { handle: "someoneelse", block: 5n }]);
+    await svc.handleClaims([{ handle: "iegitname", block: 5n }]); // no duplicate alert
+    const alerts = sent.filter(([, t]) => t.includes("looks like yours"));
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]![0]).toBe("500");
+    expect(alerts[0]![1]).toContain("iegitname.ai");
+  });
+
+  it("checks of a lookalike name say which verified name it imitates", async () => {
+    const r = await svc.check("iegitname.ai");
+    expect(r.lookalikeOf).toBe("legitname");
+    expect(fmtCheck(r)).toContain("NOT legitname.ai");
+    expect((await svc.check("legitname.ai")).lookalikeOf).toBeNull();
+  });
+
+  it("names without a verified website are not protected (avoids noise for common names)", async () => {
+    expect(store.protectedNames()).toEqual(["legitname"]);
   });
 });

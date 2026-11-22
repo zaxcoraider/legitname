@@ -5,7 +5,7 @@ import { makeChain } from "./chain.js";
 import { openDb, Store } from "./db.js";
 import { liveProofs } from "./proofs.js";
 import { Legitname } from "./service.js";
-import { pollOnce } from "./poller.js";
+import { pollOnce, pollClaimsOnce } from "./poller.js";
 import { startApi } from "./api.js";
 import { makeBot } from "./bot.js";
 
@@ -49,3 +49,16 @@ setInterval(async () => {
   }
 }, cfg.pollMs);
 setInterval(() => void service.tryPendingProofs().catch(() => {}), 60_000);
+
+let claimsBusy = false;
+setInterval(async () => {
+  if (claimsBusy) return;
+  claimsBusy = true;
+  try {
+    await pollClaimsOnce({ chain, store, service, confirmations: cfg.confirmations });
+  } catch (e) {
+    console.error("claims poll error:", (e as Error).message);
+  } finally {
+    claimsBusy = false;
+  }
+}, 10_000);

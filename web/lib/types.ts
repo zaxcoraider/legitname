@@ -8,6 +8,7 @@ export interface CheckResult {
   matched?: LinkView;
   panic?: { since: number; clearAt: number | null } | null;
   idAgeDays?: number | null;
+  lookalikeOf?: string | null;
 }
 export const platformName: Record<Platform, string> = { telegram: "Telegram", github: "GitHub", web: "Website", x: "X" };
 export function linkHref(l: LinkView): string | undefined {

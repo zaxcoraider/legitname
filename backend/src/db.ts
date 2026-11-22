@@ -68,6 +68,9 @@ export function openDb(path: string): Database {
       panic_since INTEGER, clear_at INTEGER
     );
     CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS lookalikes (
+      handle TEXT PRIMARY KEY, target TEXT NOT NULL, block INTEGER NOT NULL, seen_at INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS seen_pings (tx TEXT NOT NULL, log_index INTEGER NOT NULL, PRIMARY KEY (tx, log_index));
   `);
   // older local DBs: add columns introduced later
@@ -236,13 +239,26 @@ export class Store {
     return { since: r.panic_since === null ? null : Number(r.panic_since), clearAt: r.clear_at === null ? null : Number(r.clear_at) };
   }
 
-  // ---- cursor ----
-  getCursor(): bigint | undefined {
-    const r = this.db.prepare(`SELECT v FROM kv WHERE k = 'cursor'`).get() as Row | undefined;
+  // ---- protected names + lookalikes ----
+  /** Names that verified a website (projects/brands): these get lookalike protection. */
+  protectedNames(): string[] {
+    return (this.db.prepare(`SELECT DISTINCT handle FROM links WHERE platform = 'web'`).all() as Row[]).map((r) => String(r.handle));
+  }
+
+  recordLookalike(handle: string, target: string, block: bigint, now: number): boolean {
+    const r = this.db
+      .prepare(`INSERT OR IGNORE INTO lookalikes (handle, target, block, seen_at) VALUES (?,?,?,?)`)
+      .run(handle, target, Number(block), now);
+    return Number(r.changes) === 1;
+  }
+
+  // ---- cursors ----
+  getCursor(key = "cursor"): bigint | undefined {
+    const r = this.db.prepare(`SELECT v FROM kv WHERE k = ?`).get(key) as Row | undefined;
     return r ? BigInt(String(r.v)) : undefined;
   }
 
-  setCursor(b: bigint): void {
-    this.db.prepare(`INSERT INTO kv (k, v) VALUES ('cursor', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v`).run(b.toString());
+  setCursor(b: bigint, key = "cursor"): void {
+    this.db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v`).run(key, b.toString());
   }
 }

@@ -22,3 +22,23 @@ export async function pollOnce(p: {
   p.store.setCursor(to);
   return { from, to };
 }
+
+/** Polls new Agent ID claims for the lookalike alarm (separate cursor). */
+export async function pollClaimsOnce(p: {
+  chain: Chain;
+  store: Store;
+  service: Legitname;
+  confirmations: bigint;
+  maxRange?: bigint;
+}): Promise<{ from: bigint; to: bigint } | null> {
+  const KEY = "agentid_cursor";
+  const latest = (await p.chain.latestBlock()) - p.confirmations;
+  const cursor = p.store.getCursor(KEY) ?? latest - 1n;
+  if (latest <= cursor) return null;
+  const from = cursor + 1n;
+  const max = p.maxRange ?? 500n;
+  const to = latest - from + 1n > max ? from + max - 1n : latest;
+  await p.service.handleClaims(await p.chain.agentIdClaims(from, to));
+  p.store.setCursor(to, KEY);
+  return { from, to };
+}

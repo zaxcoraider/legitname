@@ -34,6 +34,10 @@ export function ResultDoc({ r }: { r: CheckResult }) {
     who = `${r.handle}.ai`;
     say = "These accounts were proven to belong to this name.";
   }
+  if (r.lookalikeOf && !panicked) {
+    stamp = { text: "LOOKALIKE", tone: "warn" };
+    say = `This is NOT ${r.lookalikeOf}.ai. The name looks similar to a verified project. Check the name letter by letter.`;
+  }
   if (panicked) {
     stamp = { text: "COMPROMISED", tone: "fake" };
     if (r.links?.length) say = "These accounts were linked before the warning. Contact the owner there to confirm what happened.";
