@@ -11,7 +11,7 @@ const BOOT: [string, string][] = [
   ["legitname registry", "ok"],
   ["ready. paste a @username, link or name.ai", ""],
 ];
-const DEMO = ["@admin_support_help", "legitname.ai", "x.com/gangfun_official", "t.me/binance_helpdesk", "github.com/bob-dev"];
+const DEMO = ["@admin_support_help", "legitname.ai", "x.com/legitname_app", "t.me/legitnamebot", "your-project.com"];
 
 function useReducedMotion() {
   const [r, setR] = useState(false);

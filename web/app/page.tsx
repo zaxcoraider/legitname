@@ -15,7 +15,7 @@ export default function Home() {
         <Spotlight />
         <p className="tag">verification for Agent ID · BNB Chain</p>
         <h1 className="typing" aria-label="Is this really bob.ai?">
-          <span aria-hidden="true"><TypeLoop prefix="Is this really " words={["bob.ai", "your-admin.ai", "gangfun.ai", "legitname.ai"]} suffix="?" /></span>
+          <span aria-hidden="true"><TypeLoop prefix="Is this really " words={["bob.ai", "your-admin.ai", "your-project.ai", "legitname.ai"]} suffix="?" /></span>
           <span className="cursor" aria-hidden="true" />
         </h1>
         <p className="lede">

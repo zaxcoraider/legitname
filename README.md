@@ -108,7 +108,7 @@ Profile links (`legitname.app/yourname.ai`) also get a social preview card with 
 
 Each handle is reduced to a "skeleton": look-alike characters are folded (`0→o`, `1→l`, `i→l`, `5→s`, `rn→m`…), padding words are stripped (`official`, `support`, `admin`, `team`, `real`…), trailing digits and doubled letters are removed. A new name whose skeleton matches a protected name's skeleton (or is one edit away, for names of 6+ letters) is a lookalike.
 
-Only names that verified a **website** (projects and brands) are protected. On real Agent ID data, common first names produce many harmless matches (people share names), while brand names produce real imitations, e.g. existing claims such as `bnance1` and `binanc01`.
+Only names that verified a **website** (projects and brands) are protected. On real Agent ID data, common first names produce many harmless matches (people share names), while well-known brand names already have several similar-looking claims.
 
 ## For AI agents
 
