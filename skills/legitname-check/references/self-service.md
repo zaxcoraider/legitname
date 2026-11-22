@@ -8,8 +8,8 @@ Point the user to the Telegram bot **@legitnamebot**:
 - GitHub: `/verify yourname github <username>`
 - Website: `/verify yourname web <domain>`
 - X account: `/verify yourname x <handle>` (proof text goes in the bio)
-- Telegram bot: `/verify yourname bot <@yourbot>` (proof text goes in the bot's Description;
-  an agent that runs the bot can set it with the Bot API method `setMyDescription`. Telegram's public
+- Telegram bot: `/verify yourname bot <@yourbot>` (proof text goes in the bot's About text / short description;
+  an agent that runs the bot can set it with the Bot API method `setMyShortDescription`. Telegram's public
   page can take a few minutes to update; send `/done` after that)
 
 ### For AI agents verifying their own accounts

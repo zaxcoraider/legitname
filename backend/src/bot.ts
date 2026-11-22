@@ -12,7 +12,7 @@ export const HELP = `legitname: is this really bob.ai?
 /verify yourname github <user> — link a GitHub account
 /verify yourname web <domain> — link a website
 /verify yourname x <handle> — link an X account (proof goes in the bio)
-/verify yourname bot <@yourbot> — link a Telegram bot (proof goes in its Description)
+/verify yourname bot <@yourbot> — link a Telegram bot (proof goes in its About text)
 /check @user | link | name.ai — is it verified?
 /unlink — remove THIS Telegram account from its name
 /unlink yourname telegram @user (or github / web / x / bot) — owner removes a link
@@ -125,7 +125,7 @@ export function makeBot(p: {
           github: `(in a public gist on github.com/${account})`,
           web: `(as a DNS TXT record of ${account}, or in https://${account}/.well-known/legitname.txt)`,
           x: `(anywhere in the bio of x.com/${String(account).replace(/^@/, "")}; you can remove it after the ✅)`,
-          tgbot: `(in the bot's Description: @BotFather → /mybots → your bot → Edit Bot → Edit Description, or setMyDescription in the Bot API. Telegram can take a few minutes to show it publicly; send /done after that. You can remove it after the ✅)`,
+          tgbot: `(in the bot's About text: @BotFather → /mybots → your bot → Edit Bot → Edit About, or setMyShortDescription in the Bot API. Telegram can take a few minutes to show it publicly; send /done after that)`,
         } as Record<string, string>)[platform];
     }
     return ctx.reply(msg);

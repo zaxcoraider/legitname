@@ -43,7 +43,7 @@ export function bioHasProof(json: unknown, user: string, text: string): boolean 
 const decode = (s: string) =>
   s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
-/** Telegram bot: the proof must be in the bot's Description, shown on its public t.me page. */
+/** Telegram bot: the proof must be in the bot's About text (short description), shown on its public t.me page. */
 export function tmeAboutHasProof(html: string, bot: string, text: string): boolean {
   const m = html.match(/<meta property="og:description" content="([^"]*)"/);
   const about = m ? decode(m[1]!) : "";

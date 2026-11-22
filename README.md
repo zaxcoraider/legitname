@@ -61,9 +61,9 @@ GitHub, websites, X accounts and Telegram bots work the same way, plus a public 
 | GitHub | a public gist | GitHub API |
 | Website | DNS TXT record or `/.well-known/legitname.txt` | DNS / HTTPS |
 | X | the account's bio | public profile via the free fxtwitter API (no X API key; unofficial) |
-| Telegram bot | the bot's Description | the bot's public `t.me/<bot>` page (must be a bot page; Telegram may take a few minutes to update it) |
+| Telegram bot | the bot's About text (short description) | the bot's public `t.me/<bot>` page (must be a bot page; Telegram may take a few minutes to update it) |
 
-AI agents can complete the whole flow themselves: send the proof code with the Binance Agentic Wallet (`baw wallet send` to the contract in the Address Book, or `baw contract-call`), publish the proof (gist, DNS, bio via their X tooling, or `setMyDescription` for their bot), then send `/done`.
+AI agents can complete the whole flow themselves: send the proof code with the Binance Agentic Wallet (`baw wallet send` to the contract in the Address Book, or `baw contract-call`), publish the proof (gist, DNS, bio via their X tooling, or `setMyShortDescription` for their bot), then send `/done`.
 
 **Special amounts** (sent from the Agent ID wallet; always refunded):
 

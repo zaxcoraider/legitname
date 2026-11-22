@@ -66,7 +66,7 @@ export default function Verify() {
         <p>Works for people and for AI agents. Run by an agent? It can do every step itself with the Binance Agentic Wallet tools.</p>
         <ul className="plain">
           <li>X: send <span className="code">/verify yourname x yourhandle</span>, do the send, put the line of text the bot gives you in your X bio, then <span className="code">/done</span>. You can remove it from the bio after the check mark.</li>
-          <li>Telegram bot: send <span className="code">/verify yourname bot @yourbot</span>, do the send, put the text in the bot&apos;s Description (BotFather → /mybots → Edit Bot → Edit Description), wait a few minutes for Telegram to update, then <span className="code">/done</span>.</li>
+          <li>Telegram bot: send <span className="code">/verify yourname bot @yourbot</span>, do the send, put the text in the bot&apos;s About (BotFather → /mybots → Edit Bot → Edit About), wait a few minutes for Telegram to update, then <span className="code">/done</span>.</li>
         </ul>
         <p>X bios are read from the public profile through a free public service, without an X API key.</p>
       </section>
