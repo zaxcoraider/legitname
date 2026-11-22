@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Checker } from "../../components/Checker";
+import { IdCard } from "../../components/IdCard";
 
 type Props = { params: Promise<{ handle: string }> };
 
@@ -15,14 +16,15 @@ export default async function Profile({ params }: Props) {
   const h = clean((await params).handle);
   if (!/^[a-z0-9]{3,20}$/.test(h)) notFound();
   return (
-    <section className="hero">
-      <h1>{h}.ai</h1>
-      <p className="lede">Accounts proven to belong to this Agent ID. Paste any other account to compare.</p>
-      <AutoCheck handle={h} />
-    </section>
+    <>
+      <section className="hero">
+        <IdCard handle={h} />
+      </section>
+      <section className="section">
+        <h2><span className="c">$</span>Check another account</h2>
+        <p>Someone says they&apos;re {h}.ai? Paste their account to compare.</p>
+        <Checker initial="" />
+      </section>
+    </>
   );
-}
-
-function AutoCheck({ handle }: { handle: string }) {
-  return <Checker initial={`${handle}.ai`} autoRun />;
 }

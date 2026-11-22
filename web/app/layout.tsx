@@ -4,6 +4,8 @@ import { Geist, Martian_Mono } from "next/font/google";
 import { ChainStatus } from "../components/ChainStatus";
 import { MotionRoot } from "../components/Motion";
 import { Scout } from "../components/Scout";
+import { BottomBar } from "../components/BottomBar";
+import { SoundToggle } from "../components/SoundToggle";
 import "./globals.css";
 
 const body = Geist({ subsets: ["latin"], variable: "--font-body", display: "swap" });
@@ -38,9 +40,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer className="foot">
             <p>legitname is an independent, open-source project built on Agent ID. It is not run by Binance or SPACE ID.</p>
             <p>A check mark means an account was proven to belong to a name. It does not mean the person is safe to trust with money.</p>
-            <p><Link href="/safety">Owner powers, risks and how it works</Link></p>
+            <p><Link href="/safety">Owner powers, risks and how it works</Link> · <SoundToggle /></p>
           </footer>
         </div>
+        <BottomBar />
         </MotionRoot>
       </body>
     </html>

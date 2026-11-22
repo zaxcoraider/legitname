@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { API_URL } from "../lib/config";
 import type { CheckResult } from "../lib/types";
 import { ResultDoc } from "./ResultDoc";
+import { emit } from "../lib/events";
+import { moodOf } from "../lib/mood";
+import { playVerdict } from "../lib/sound";
 
 const BOOT: [string, string][] = [
   ["connecting to BNB Chain", "ok"],
@@ -27,6 +30,7 @@ export function Checker({ initial, autoRun }: { initial?: string; autoRun?: bool
   const [boot, setBoot] = useState(0);
   const [ph, setPh] = useState("");
   const [touched, setTouched] = useState(!!initial);
+  const [egg, setEgg] = useState(false);
   const reduced = useReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -55,14 +59,20 @@ export function Checker({ initial, autoRun }: { initial?: string; autoRun?: bool
   async function run(query: string) {
     const v = query.trim();
     if (!v) { inputRef.current?.focus(); return; }
-    setBusy(true);
     setErr(null);
     setRes(null);
+    if (v.toLowerCase() === "scout") { setEgg(true); emit({ type: "spin" }); return; }
+    setEgg(false);
+    setBusy(true);
     try {
       const r = await fetch(`${API_URL}/check?q=${encodeURIComponent(v)}`);
       if (r.status === 429) throw new Error("rate limit: too many checks in a minute. wait a moment.");
       if (!r.ok) throw new Error("the checker didn't answer. try again in a moment.");
-      setRes((await r.json()) as CheckResult);
+      const result = (await r.json()) as CheckResult;
+      setRes(result);
+      const mood = moodOf(result);
+      emit({ type: "verdict", mood });
+      playVerdict(mood);
     } catch (e) {
       setErr(e instanceof TypeError ? "can't reach the checker right now. check your connection and try again." : (e as Error).message);
     } finally {
@@ -83,7 +93,7 @@ export function Checker({ initial, autoRun }: { initial?: string; autoRun?: bool
         <i /><i /><i /><span>legitname: check</span><span className="right">bsc · mainnet</span>
       </div>
       <div className="term-body">
-        {!initial && (
+        {initial === undefined && (
           <div className="out" style={{ marginTop: 0, borderTop: 0, paddingTop: 0, marginBottom: 14 }} aria-hidden="true">
             {BOOT.slice(0, boot).map(([l, ok]) => (
               <p key={l} className="line sys boot"><span>&gt; {l}</span>{ok && <><i aria-hidden="true" /><b>{ok}</b></>}</p>
@@ -97,7 +107,8 @@ export function Checker({ initial, autoRun }: { initial?: string; autoRun?: bool
             id="q"
             value={q}
             onChange={(e) => { setTouched(true); setQ(e.target.value); }}
-            onFocus={() => setTouched(true)}
+            onFocus={() => { setTouched(true); emit({ type: "typing", active: true }); }}
+            onBlur={() => emit({ type: "typing", active: false })}
             placeholder={ph}
             aria-label="Username, link or name.ai to check"
             autoCapitalize="none"
@@ -113,6 +124,7 @@ export function Checker({ initial, autoRun }: { initial?: string; autoRun?: bool
           <button type="button" onClick={() => example("@admin_support_help")}>@admin_support_help</button>
         </p>
         {busy && <div className="out"><p className="line sys">&gt; reading BNB Chain…</p></div>}
+        {egg && <div className="out"><p className="line sys">&gt; scout: beep boop. thanks for checking before you trust. 🛰️</p></div>}
         {err && <p className="error" role="alert">&gt; error: {err}</p>}
         {res && <ResultDoc r={res} />}
       </div>

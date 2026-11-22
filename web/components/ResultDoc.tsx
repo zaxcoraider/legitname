@@ -1,7 +1,8 @@
 "use client";
 
 import { Pop } from "./Motion";
-import { Scout, type Mood } from "./Scout";
+import { Scout } from "./Scout";
+import { moodOf } from "../lib/mood";
 import { linkHref, platformName, type CheckResult } from "../lib/types";
 
 const date = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -51,9 +52,7 @@ export function ResultDoc({ r }: { r: CheckResult }) {
     if (r.links?.length) say = "These accounts were linked before the warning. Contact the owner there to confirm what happened.";
   }
 
-  const mood: Mood = verdict.text === "LEGIT" || verdict.text === "VERIFIED" ? "happy"
-    : verdict.tone === "warn" ? (verdict.text === "LOOKALIKE" ? "suspicious" : "normal")
-    : "alarmed";
+  const mood = moodOf(r);
 
   return (
     <div className="out" aria-live="polite" key={`${r.query}-${verdict.text}`}>

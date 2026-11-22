@@ -10,8 +10,10 @@ const EYE: Record<Mood, string> = { normal: "#ffd84d", happy: "#3dff9a", suspici
  * Scout, legitname's inspector bot. Eye colour = the verdict.
  * `detail={false}` is the simplified version for tiny sizes (header, favicon).
  */
-export function Scout({ mood = "normal", size = 160, animated = true, detail = true, className, title }: {
+export function Scout({ mood = "normal", size = 160, animated = true, detail = true, className, title, look }: {
   mood?: Mood; size?: number; animated?: boolean; detail?: boolean; className?: string; title?: string;
+  /** Eye offset in px (each axis about -7..7): where Scout is looking. */
+  look?: { x: number; y: number };
 }) {
   const u = useId().replace(/[^a-zA-Z0-9]/g, "");
   const eye = EYE[mood];
@@ -99,7 +101,7 @@ export function Scout({ mood = "normal", size = 160, animated = true, detail = t
       )}
       <rect x={34} y={54} width={92} height={38} rx={19} fill={url("visor")} stroke={url("gold")} strokeWidth={2} />
       <g clipPath={url("vclip")}>
-        {eyes}
+        <g style={{ transform: `translate(${look?.x ?? 0}px, ${look?.y ?? 0}px)`, transition: "transform 120ms ease-out" }}>{eyes}</g>
         <rect className="sc-scan" x={34} y={72} width={92} height={2} fill={eye} opacity={0.55} />
         <path d="M40 56 L58 56 L44 90 L34 90 Z" fill="#fff" opacity={0.06} />
       </g>

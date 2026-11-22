@@ -6,7 +6,9 @@ import { Reveal, Item, Rise, Spotlight } from "../components/Motion";
 import { FakeVsReal } from "../components/FakeVsReal";
 import { Scramble } from "../components/Scramble";
 import { ActivityLog } from "../components/ActivityLog";
-import { Scout } from "../components/Scout";
+import { LiveScout } from "../components/LiveScout";
+import { Tilt } from "../components/Tilt";
+import { HowItWorks } from "../components/HowItWorks";
 import { BOT, PANIC_AMOUNT, CLEAR_AMOUNT } from "../lib/config";
 
 export default function Home() {
@@ -26,10 +28,12 @@ export default function Home() {
               legitname checks it on-chain and tells you <strong>if it truly belongs to that name</strong>.
             </p>
           </div>
-          <div className="hero-scout"><Scout size={260} title="Scout, legitname's inspector bot" /></div>
+          <div className="hero-scout"><LiveScout size={260} /></div>
         </div>
         <Rise>
-          <Checker />
+          <Tilt>
+            <Checker />
+          </Tilt>
         </Rise>
         <Stats />
       </section>
@@ -48,6 +52,7 @@ export default function Home() {
           Fake admins copy your photo and your name. Link your accounts to your Agent ID once, and anyone can see in
           seconds which one is <strong>really you</strong>.
         </Item>
+        <Item><HowItWorks /></Item>
         <ol className="steps row">
           <Item as="li"><strong>Message @{BOT}</strong>Send <span className="code">/verify yourname</span> on Telegram.</Item>
           <Item as="li"><strong>Send the tiny amount it shows</strong>From your Agent ID wallet with Binance AI Pro. It comes straight back.</Item>
