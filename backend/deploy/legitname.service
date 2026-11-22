@@ -1,0 +1,20 @@
+# systemd unit: keeps the backend + Telegram bot running, restarts on crash and after reboot.
+[Unit]
+Description=legitname backend and Telegram bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=legitname
+WorkingDirectory=/opt/legitname/backend
+EnvironmentFile=/etc/legitname/env
+ExecStart=/usr/bin/npx tsx src/index.ts
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/legitname
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
