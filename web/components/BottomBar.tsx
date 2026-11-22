@@ -11,7 +11,7 @@ export function BottomBar() {
   };
   return (
     <nav className="bottombar" aria-label="Quick actions">
-      <button type="button" onClick={focusCheck}>$ check</button>
+      <button type="button" onClick={focusCheck}>Check</button>
       <Link href="/verify" className="primary">Get verified</Link>
     </nav>
   );

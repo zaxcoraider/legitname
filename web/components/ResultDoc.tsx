@@ -12,7 +12,7 @@ export function ResultDoc({ r }: { r: CheckResult }) {
   if (r.status === "bad_query") {
     return (
       <div className="out">
-        <p className="line error">&gt; can&apos;t read that. try @username, x.com/name, a website, or bob.ai</p>
+        <p className="line error">Can&apos;t read that. try @username, x.com/name, a website, or bob.ai</p>
       </div>
     );
   }
@@ -56,7 +56,7 @@ export function ResultDoc({ r }: { r: CheckResult }) {
 
   return (
     <div className="out" aria-live="polite" key={`${r.query}-${verdict.text}`}>
-      <p className="line sys">&gt; result for {r.query}</p>
+      <p className="line sys">result for {r.query}</p>
       {panicked && (
         <p className="line alert" role="alert">
           {who} says its wallet or agent may be hacked (since {date(r.panic!.since)}). Don&apos;t send money or trust its messages.

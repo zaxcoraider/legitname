@@ -503,3 +503,82 @@ a:hover { text-decoration-thickness: 2px; }
   .foot { padding-bottom: 96px; }
 }
 .soundtoggle { font: inherit; color: var(--dim); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* hide the browser's built-in search clear button / decorations */
+.prompt input[type="search"]::-webkit-search-decoration,
+.prompt input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.prompt input[type="search"] { -webkit-appearance: none; appearance: none; }
+
+/* ---------- futuristic scanner (check box) ---------- */
+@property --ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.scanner { position: relative; }
+.scan-bar {
+  position: relative; isolation: isolate;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(28, 27, 22, 0.92), rgba(12, 12, 10, 0.92));
+  box-shadow: 0 20px 60px -24px rgba(0, 0, 0, 0.9), 0 0 50px -18px rgba(255, 216, 77, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+/* rotating light around the border */
+.scan-bar::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; z-index: -1;
+  background: conic-gradient(from var(--ang), rgba(255, 216, 77, 0.15), #ffd84d 12%, rgba(92, 225, 230, 0.9) 22%, rgba(255, 216, 77, 0.15) 35%, rgba(255, 216, 77, 0.15) 60%, #ffd84d 75%, rgba(255, 216, 77, 0.15) 88%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: spin-border 6s linear infinite;
+}
+.scanner.is-scanning .scan-bar::before { animation-duration: 1.2s; }
+@keyframes spin-border { to { --ang: 360deg; } }
+.scan-bar:focus-within { box-shadow: 0 20px 60px -24px rgba(0, 0, 0, 0.9), 0 0 70px -14px rgba(255, 216, 77, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+
+.radar { position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgba(255, 216, 77, 0.55);
+  background: radial-gradient(circle, rgba(255, 216, 77, 0.18) 0 2px, transparent 3px), repeating-radial-gradient(circle, transparent 0 6px, rgba(255, 216, 77, 0.18) 6px 7px); overflow: hidden; }
+.radar i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, rgba(255, 216, 77, 0.65), transparent 30%); animation: sweep 2.4s linear infinite; }
+.scanner.is-scanning .radar i { animation-duration: 0.6s; }
+@keyframes sweep { to { transform: rotate(360deg); } }
+
+.scan-bar input {
+  flex: 1 1 0; min-width: 0;
+  font-family: var(--font-mono), monospace; font-size: 1.12rem;
+  color: #fff; background: transparent; border: 0; padding: 10px 2px; caret-color: var(--accent);
+  -webkit-appearance: none; appearance: none;
+}
+.scan-bar input::placeholder { color: var(--dim); opacity: 0.8; }
+.scan-bar input:focus { outline: none; }
+.scan-bar input::-webkit-search-decoration, .scan-bar input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+.scan-btn {
+  flex: none; font-family: var(--font-mono), monospace; font-weight: 800; font-size: 0.95rem; letter-spacing: 0.02em;
+  color: #111; border: 0; border-radius: 999px; padding: 12px 22px; cursor: pointer;
+  background: linear-gradient(180deg, #ffe680, #ffd84d 55%, #e8b625);
+  box-shadow: 0 0 24px -4px rgba(255, 216, 77, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.scan-btn:disabled { cursor: progress; opacity: 0.85; }
+.scan-btn:hover:not(:disabled) { filter: brightness(1.06); }
+
+/* scan beam sweeping across the bar while checking */
+.beam { position: absolute; top: 0; bottom: 0; left: -30%; width: 30%; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 216, 77, 0.28), rgba(92, 225, 230, 0.25), transparent); }
+.scanner.is-scanning .beam { opacity: 1; animation: beam 0.9s ease-in-out infinite; }
+@keyframes beam { to { left: 100%; } }
+
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 4px 0; font-size: 0.82rem; color: var(--dim); }
+.chips button { font-family: var(--font-mono), monospace; font-size: 0.78rem; color: var(--text); background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line-2); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.chips button:hover { border-color: var(--accent); color: var(--accent); }
+.scan-status { margin: 16px 4px 0; font-family: var(--font-mono), monospace; font-size: 0.85rem; color: var(--accent); }
+
+/* result HUD panel with corner brackets */
+.hud { position: relative; margin-top: 18px; padding: 18px 18px 16px; border-radius: 14px; border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(24, 23, 19, 0.9), rgba(12, 12, 10, 0.9)); font-family: var(--font-mono), monospace; font-size: 0.92rem; }
+.hud::before, .hud::after { content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--accent); opacity: 0.8; }
+.hud::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
+.hud::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: 14px; }
+.hud .out { margin-top: 0; border-top: 0; padding-top: 0; }
+@media (max-width: 520px) { .scan-bar { padding-left: 12px; gap: 8px; } .scan-bar input { font-size: 1rem; } .scan-btn { padding: 11px 16px; } .radar { width: 26px; height: 26px; } }
+@media (prefers-reduced-motion: reduce) { .scan-bar::before, .radar i, .scanner.is-scanning .beam { animation: none; } }
+
+.log-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.78rem; color: var(--dim); text-transform: none; }
+.log-list { padding: 0; }

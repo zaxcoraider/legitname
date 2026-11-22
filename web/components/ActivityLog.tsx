@@ -32,9 +32,9 @@ export function ActivityLog() {
   }, []);
   if (!evs || evs.length === 0) return null;
   return (
-    <div className="term log">
-      <div className="term-bar" aria-hidden="true"><i /><i /><i /><span>legitname: activity</span><span className="right live"><span className="dot" />live</span></div>
-      <ul className="term-body log-list" aria-live="polite">
+    <div className="hud log">
+      <div className="log-head"><span>Live activity</span><span className="live"><span className="dot" />live</span></div>
+      <ul className="log-list" aria-live="polite">
         <AnimatePresence initial={false}>
           {evs.slice(0, 6).map((e) => (
             <motion.li
