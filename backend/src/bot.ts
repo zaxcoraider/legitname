@@ -32,7 +32,7 @@ export function fmtCheck(r: CheckResult): string {
     const others = (r.links ?? [])
       .filter((l) => !(r.matched && l.platform === r.matched.platform && l.label === r.matched.label))
       .map((l) => labelOf(l.platform, l.label));
-    if (others.length) lines.push(`${r.matched ? "Also verified" : "Verified"}: ${others.join(" · ")}`);
+    if (others.length) lines.push(`${r.panic ? "Linked before the warning" : r.matched ? "Also verified" : "Verified"}: ${others.join(", ")}`);
   }
   if (r.idAgeDays != null) lines.push(`Agent ID age: ${r.idAgeDays} days`);
   lines.push(`"Verified" means these accounts belong to this name. It is not a safety guarantee.`);

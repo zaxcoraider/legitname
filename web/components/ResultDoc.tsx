@@ -34,7 +34,10 @@ export function ResultDoc({ r }: { r: CheckResult }) {
     who = `${r.handle}.ai`;
     say = "These accounts were proven to belong to this name.";
   }
-  if (panicked) stamp = { text: "COMPROMISED", tone: "fake" };
+  if (panicked) {
+    stamp = { text: "COMPROMISED", tone: "fake" };
+    if (r.links?.length) say = "These accounts were linked before the warning. Contact the owner there to confirm what happened.";
+  }
 
   return (
     <article className={`doc${panicked ? " panic" : ""}`} aria-live="polite" key={`${r.query}-${stamp.text}`}>

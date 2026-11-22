@@ -63,7 +63,7 @@ export default function Verify() {
 
       <section className="section">
         <h2>Remove a link</h2>
-        <p>Delete the gist or DNS record and the link is removed on the next check. Telegram links can be removed through the bot, or by calling the contract yourself.</p>
+        <p>Any link can be removed by the name&apos;s owner with the contract&apos;s <span className="code">removeMyLink</span> function (Developer Mode). A simpler way through the bot is coming next.</p>
       </section>
     </>
   );

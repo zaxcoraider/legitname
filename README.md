@@ -1,0 +1,148 @@
+# legitname
+
+**Is this really bob.ai?**
+
+legitname lets every Agent ID holder (`name.ai` on BNB Chain) prove which Telegram, GitHub, X accounts and websites are theirs, and raise a public "compromised" flag if their wallet or agent is hacked. Anyone, any group bot, and any AI agent can then check a name or an account in seconds.
+
+- Website: `TBD at launch`
+- Telegram bot: [@legitnamebot](https://t.me/legitnamebot)
+- Contract (BNB Chain mainnet): `TBD at launch`
+
+> Built for the Binance Wallet × BNB Chain Agent ID Hackathon. legitname is independent and is not run by Binance or SPACE ID.
+
+---
+
+## The problem
+
+- Fake admins and fake "support" accounts are the most common crypto scam on Telegram: copied photo, copied name, a lookalike username.
+- An Agent ID is a name, but the Agent ID contract only stores *name ↔ address*. There's no way to prove that `bob.ai` owns `@bob` on Telegram, or `bob.com`.
+- When an agent or wallet is hacked, there's no public way to say "don't trust messages from my name right now".
+
+## What legitname does
+
+| Feature | What it means for users |
+|---|---|
+| **Verified links** | Prove that a Telegram, GitHub, website (and later X) account belongs to your `name.ai`. |
+| **Check** | Paste a `@username`, a link, or `name.ai` on the website, or `/check` in Telegram (also by replying to a message). Answer: verified, not linked, or compromised. |
+| **Panic flag** | One send turns on a public 🚨 warning for your name, instantly. Clearing it takes 72 hours, so a thief can't quietly undo it. |
+| **ID age** | Shows how long ago the Agent ID was claimed, a simple signal against brand-new fake names. |
+
+## How Agent ID is used (and why it's essential)
+
+1. **The name is the identity being verified.** Every link, check and warning is about a `name.ai`.
+2. **Only the holder can act.** The contract calls the Agent ID registry (`handleOf`) on every action: only the wallet that holds `bob.ai` can send `bob.ai`'s proof code, raise or clear its panic flag, or remove its links.
+3. **Soulbound names make verification meaningful.** Agent IDs can't be sold or transferred, so a verified profile can't be bought by a scammer.
+4. **Built for the Agentic Wallet as it really is.** Agentic Wallets can't connect to websites and can't sign plain messages, so most dApp flows don't work for phone users. legitname's core action is a **plain BNB send** that Binance AI Pro can do from a phone; the amount is the command. Developers and agents can call the contract directly (`baw contract-call`).
+
+## How it works
+
+```
+ Phone (Binance AI Pro)  ──"send 0.000137 BNB"──▶  LegitnameRegistry (BNB Chain)
+                                                     │ checks the sender holds an Agent ID
+                                                     │ reads the amount: proof code / panic / clear
+                                                     │ refunds the BNB in the same transaction
+                                                     ▼ emits Ping / PanicSet / PanicClearRequested
+ Telegram bot ◀──▶ Backend (verifier) ── matches the code to a session, checks the account side,
+ Website ◀── read-only API ──┘              writes the link on-chain (setLink)
+```
+
+**Linking Telegram, step by step**
+
+1. The user sends `/verify bob` to the bot from their Telegram account. The bot replies with a unique amount, e.g. `0.000137 BNB`, valid for 30 minutes.
+2. From the wallet that holds `bob.ai`, the user sends exactly that amount to the contract with Binance AI Pro. The contract checks the sender holds an Agent ID, emits `Ping`, and **sends the BNB straight back** in the same transaction.
+3. The backend sees the `Ping`, confirms the sender is `ownerOfHandle("bob")` and the amount matches the open session, then calls `setLink(holder, keccak256("telegram:<user id>"), pingTxHash)`.
+4. Anyone checking `@bob` now sees "Telegram @bob belongs to bob.ai".
+
+GitHub and websites work the same way, plus a public proof: a gist, a DNS TXT record, or `/.well-known/legitname.txt`.
+
+**Special amounts** (sent from the Agent ID wallet; always refunded):
+
+| Amount | Effect |
+|---|---|
+| `0.000666 BNB` | Panic flag ON, immediately |
+| `0.000222 BNB` | Request to clear the flag; it clears 72 hours later. Sending the panic amount again cancels it |
+| any other amount ≤ 0.001 BNB | Proof code for a verification session |
+
+## Security and owner powers
+
+**Funds**
+- Every send is refunded in the same transaction. Users only pay gas.
+- Sends above 0.001 BNB, and sends from wallets without an Agent ID, revert, so mistakes cost nothing.
+- **There is no withdraw function.** Nobody, including the owner, can move funds out of the contract. (If a refund fails because the sender is a contract that rejects BNB, that dust stays in the contract permanently.)
+
+**Owner powers, the complete list**
+- `setVerifier(address)`: replace the backend key that writes account links (for example, if it leaks).
+- `setVerifierPaused(bool)`: emergency brake on the backend's link writes. Holder actions (panic, clear, removing your own links) keep working.
+- Ownership transfer is two-step (`Ownable2Step`).
+
+The owner **cannot**: mint, charge fees, upgrade the contract, withdraw funds, change anyone's panic flag, or write links or records itself.
+
+**Trust model**
+- The wallet side of every link is proven on-chain: only the holder's wallet can send its code.
+- The account side (Telegram, GitHub, website) is checked by the legitname backend (the `verifier`), which then writes the link on-chain together with the holder's `Ping` transaction hash, so anyone can audit it.
+- Holders can remove their own links at any time by calling `removeMyLink` (a bot command for phone users is on the roadmap).
+- Only a hash of each account is stored on-chain (`linkKey = keccak256("<platform>:<accountId>")`).
+
+**Privacy**
+- The website and API never show wallet addresses, and there is no page or endpoint that lists everyone. Lookups go from an account or name to a verification result, never from a name to a wallet.
+- Verification is opt-in.
+
+**What a check mark does *not* mean**
+- It proves an account belongs to a name. It doesn't prove the person is honest, or that they're one unique human.
+- Watch for lookalike names (`bob.ai` vs `b0b.ai`). Always read the name on the result.
+
+**Known risk:** if someone tricks a holder into sending a code that the scammer requested, the scammer's account would be linked to the holder's name. The bot warns against this on every code, links show "linked less than 24 hours ago" for a day, and the holder can remove any link.
+
+## Repository layout
+
+```
+contracts/   Foundry project: LegitnameRegistry.sol + unit and BNB Chain fork tests
+backend/     Node + TypeScript: event poller, sessions, proof checks, check API, Telegram bot
+web/         Next.js website: check, profile pages, verify guide, safety page
+```
+
+## Run it locally
+
+Requirements: Node 22.5+, [Foundry](https://getfoundry.sh).
+
+```bash
+git clone --recurse-submodules https://github.com/zaxcoraider/legitname
+cd legitname
+
+# contracts
+cd contracts && forge test
+BSC_RPC_URL=https://bsc-rpc.publicnode.com forge test --match-contract Fork -vv   # uses real BNB Chain state, read-only
+cd ..
+
+# local end-to-end on a fork of BNB Chain (nothing touches mainnet)
+anvil --fork-url https://bsc-rpc.publicnode.com --port 8546
+# deploy with anvil's first test account (local only):
+cd contracts && forge create src/LegitnameRegistry.sol:LegitnameRegistry \
+  --rpc-url http://127.0.0.1:8546 --broadcast \
+  --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
+  --constructor-args 0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F \
+    0x70997970C51812dc3A010C7d01b50e0d17dc79C8 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+cd ../backend && npm install && npm test
+REGISTRY=<deployed address> npx tsx scripts/e2e-fork.ts
+
+# website
+cd ../web && npm install && npm run dev
+```
+
+Backend settings (environment variables, see `backend/src/config.ts`): `REGISTRY_ADDRESS`, `BSC_RPC_URL`, `VERIFIER_PRIVATE_KEY`, `TELEGRAM_BOT_TOKEN`, `DB_PATH`, `API_PORT`. Never commit a `.env` file.
+
+## Agent ID contract used
+
+`0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F` on BNB Chain (`HandleRegistry`): `handleOf(address)`, `ownerOfHandle(string)`, `balanceOf(address)`.
+
+## Roadmap
+
+- Lookalike-name alerts: warn verified owners when a similar Agent ID is claimed.
+- Group guard: the bot warns when someone in a group copies a verified admin's name.
+- Agent Skill: lets AI agents check a name or link before sending money or trusting a message.
+- Official statements: "our only contract is 0x…", checkable by anyone.
+- `/unlink` in the bot, so phone users can remove links without Developer Mode.
+
+## License
+
+MIT
