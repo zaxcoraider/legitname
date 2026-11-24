@@ -39,6 +39,8 @@ export interface Link {
   pingTx: `0x${string}`;
   linkTx: `0x${string}`;
   linkedAt: number;
+  /** When we last saw this account use accountLabel (Telegram usernames can change). Defaults to linkedAt. */
+  labelSeenAt?: number;
 }
 
 export function openDb(path: string): Database {
@@ -79,6 +81,7 @@ export function openDb(path: string): Database {
   `);
   // older local DBs: add columns introduced later
   try { db.exec(`ALTER TABLE sessions ADD COLUMN action TEXT NOT NULL DEFAULT 'link'`); } catch { /* exists */ }
+  try { db.exec(`ALTER TABLE links ADD COLUMN label_seen_at INTEGER`); } catch { /* exists */ }
   return db;
 }
 
@@ -114,6 +117,7 @@ const toLink = (r: Row): Link => ({
   pingTx: String(r.ping_tx) as `0x${string}`,
   linkTx: String(r.link_tx) as `0x${string}`,
   linkedAt: Number(r.linked_at),
+  labelSeenAt: Number(r.label_seen_at ?? r.linked_at),
 });
 
 export class Store {
@@ -193,12 +197,13 @@ export class Store {
   upsertLink(l: Link): void {
     this.db
       .prepare(
-        `INSERT INTO links (link_key, handle, holder, platform, account_id, account_label, ping_tx, link_tx, linked_at)
-         VALUES (?,?,?,?,?,?,?,?,?)
+        `INSERT INTO links (link_key, handle, holder, platform, account_id, account_label, ping_tx, link_tx, linked_at, label_seen_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(link_key) DO UPDATE SET handle=excluded.handle, holder=excluded.holder,
-           account_label=excluded.account_label, ping_tx=excluded.ping_tx, link_tx=excluded.link_tx, linked_at=excluded.linked_at`,
+           account_label=excluded.account_label, ping_tx=excluded.ping_tx, link_tx=excluded.link_tx,
+           linked_at=excluded.linked_at, label_seen_at=excluded.label_seen_at`,
       )
-      .run(l.linkKey, l.handle, l.holder, l.platform, l.accountId, l.accountLabel, l.pingTx, l.linkTx, l.linkedAt);
+      .run(l.linkKey, l.handle, l.holder, l.platform, l.accountId, l.accountLabel, l.pingTx, l.linkTx, l.linkedAt, l.labelSeenAt ?? l.linkedAt);
   }
 
   deleteLink(linkKey: string): void {
@@ -222,8 +227,19 @@ export class Store {
   }
 
   /** Keep the shown Telegram username fresh (usernames change; the numeric id doesn't). */
-  refreshLabel(linkKey: string, label: string): void {
-    this.db.prepare(`UPDATE links SET account_label = ? WHERE link_key = ?`).run(label, linkKey);
+  refreshLabel(linkKey: string, label: string, seenAt: number): void {
+    this.db.prepare(`UPDATE links SET account_label = ?, label_seen_at = ? WHERE link_key = ?`).run(label, seenAt, linkKey);
+  }
+
+  /**
+   * Someone else (keepKey) is using this Telegram username now, so any other link still showing it
+   * is out of date: replace its label so the old username can't be borrowed. Returns rows changed.
+   */
+  releaseTelegramLabel(label: string, keepKey: string, replacement: string): number {
+    const r = this.db
+      .prepare(`UPDATE links SET account_label = ? WHERE platform = 'telegram' AND lower(account_label) = lower(?) AND link_key != ?`)
+      .run(replacement, label, keepKey);
+    return Number(r.changes);
   }
 
   // ---- panics (cache of on-chain state, for fast checks) ----

@@ -38,6 +38,10 @@ export function ResultDoc({ r }: { r: CheckResult }) {
     verdict = { text: "LEGIT", tone: "legit" };
     who = `${r.handle}.ai`;
     say = `${platformName[r.matched.platform]} ${r.matched.label} belongs to this name.`;
+    if (r.matched.byUsername) {
+      if ((r.matched.labelSeenDays ?? 0) >= 7) say += ` We last saw this account use that username ${r.matched.labelSeenDays} days ago.`;
+      say += " Usernames can change hands: for a sure check, add @legitnamebot to the Telegram group and reply to their message with /check.";
+    }
   } else {
     verdict = { text: "VERIFIED", tone: "legit" };
     who = `${r.handle}.ai`;

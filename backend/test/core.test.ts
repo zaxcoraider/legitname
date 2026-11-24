@@ -199,6 +199,71 @@ describe("verification flow", () => {
     expect((await svc.check("tg:111")).status).toBe("verified");
     expect((await svc.check("tg:999")).status).toBe("not_linked"); // a fake with the same display name
   });
+
+  describe("Telegram username changes", () => {
+    const linkBob = async () => {
+      const r = await startTg();
+      await svc.handleEvents([ping(BOB, "bob", r.session!.codeWei)]);
+    };
+
+    it("a rename keeps the link and shows the new username", async () => {
+      await linkBob();
+      svc.noteTelegramUser(111, "bob_new");
+      const c = await svc.check("@bob_new");
+      expect(c.status).toBe("verified");
+      expect(c.matched?.label).toBe("@bob_new");
+      expect(c.matched?.byUsername).toBe(true);
+      expect((await svc.check("@bob")).status).toBe("not_linked"); // old name no longer points to bob
+      expect((await svc.check("tg:111")).status).toBe("verified"); // numeric id unchanged
+      expect((await svc.profile("bob", "bob.ai")).links![0]!.label).toBe("@bob_new");
+    });
+
+    it("ATTACK: a scammer who grabs the old username is NOT shown as verified", async () => {
+      await linkBob();
+      // bob renamed somewhere else (bot never saw it); scammer 999 takes "@bob" and talks to the bot
+      svc.noteTelegramUser(999, "bob");
+      expect((await svc.check("@bob")).status).toBe("not_linked");
+      expect((await svc.check("tg:999")).status).toBe("not_linked");
+      const prof = await svc.profile("bob", "bob.ai");
+      expect(prof.links![0]!.label).toBe("(username changed)"); // no clickable stale @bob
+      expect((await svc.check("tg:111")).status).toBe("verified"); // real bob still verified by id
+    });
+
+    it("removing the username entirely also frees the old one", async () => {
+      await linkBob();
+      svc.noteTelegramUser(111, undefined);
+      expect((await svc.check("@bob")).status).toBe("not_linked");
+      expect((await svc.check("tg:111")).status).toBe("verified");
+    });
+
+    it("a new link for a username frees it from an older link that still showed it", async () => {
+      await linkBob(); // 111 = @bob, linked to bob.ai
+      const r = await svc.startSession({ handle: "eve", platform: "telegram", accountRaw: "222", accountLabel: "@bob", chatId: "222" });
+      await svc.handleEvents([ping(EVE, "eve", r.session!.codeWei)]);
+      const c = await svc.check("@bob");
+      expect(c.handle).toBe("eve"); // only the newest owner of the username
+      expect((await svc.profile("bob", "bob.ai")).links![0]!.label).toBe("(username changed)");
+    });
+
+    it("username checks carry a tip, and warn when the username wasn't seen for a week", async () => {
+      await linkBob();
+      let c = await svc.check("@bob");
+      expect(fmtCheck(c)).toContain("Usernames can change hands");
+      expect(fmtCheck(c)).not.toContain("last saw");
+      now += 8 * 86_400;
+      c = await svc.check("@bob");
+      expect(c.matched?.labelSeenDays).toBe(8);
+      expect(fmtCheck(c)).toContain("last saw this account use that username 8 days ago");
+      svc.noteTelegramUser(111, "bob"); // bob is active again
+      expect((await svc.check("@bob")).matched?.labelSeenDays).toBe(0);
+      expect(fmtCheck(await svc.check("tg:111"))).not.toContain("Usernames can change hands"); // id check = sure
+    });
+
+    it("users who aren't linked change nothing", async () => {
+      svc.noteTelegramUser(555, "someone");
+      expect((await svc.check("@someone")).status).toBe("not_linked");
+    });
+  });
 });
 
 describe("unlink", () => {

@@ -1,5 +1,10 @@
 export type Platform = "telegram" | "github" | "web" | "x" | "tgbot";
-export interface LinkView { platform: Platform; label: string; linkedAt: number; fresh: boolean }
+export interface LinkView {
+  platform: Platform; label: string; linkedAt: number; fresh: boolean;
+  /** Found by a typed Telegram @username (usernames can change hands). */
+  byUsername?: boolean;
+  labelSeenDays?: number;
+}
 export interface CheckResult {
   status: "verified" | "not_linked" | "no_such_name" | "bad_query";
   query: string;

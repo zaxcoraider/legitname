@@ -23,7 +23,13 @@ export interface CheckResult {
   query: string;
   handle?: string;
   links?: { platform: Platform; label: string; linkedAt: number; fresh: boolean }[];
-  matched?: { platform: Platform; label: string; linkedAt: number; fresh: boolean };
+  matched?: {
+    platform: Platform; label: string; linkedAt: number; fresh: boolean;
+    /** Found by a typed Telegram @username (usernames can change hands), not by the numeric id. */
+    byUsername?: boolean;
+    /** Days since we last saw this account use that username. */
+    labelSeenDays?: number;
+  };
   panic?: { since: number; clearAt: number | null } | null;
   idAgeDays?: number | null;
   /** This name looks like a verified project name (and is not it). */
@@ -31,6 +37,8 @@ export interface CheckResult {
 }
 
 const DAY = 86_400;
+/** Shown instead of a Telegram username we know is no longer this account's. */
+export const OLD_USERNAME = "(username changed)";
 
 export class Legitname {
   private claimTimeCache = new Map<string, number | null>();
@@ -202,6 +210,9 @@ export class Legitname {
     this.store.updateSession(s.id, { status: "linking" });
     try {
       const linkTx = await this.chain.setLink(s.holder, key, s.pingTx!);
+      if (s.platform === "telegram" && s.accountLabel.startsWith("@")) {
+        this.store.releaseTelegramLabel(s.accountLabel, key, OLD_USERNAME);
+      }
       this.store.upsertLink({
         linkKey: key,
         handle: s.handle,
@@ -302,11 +313,15 @@ export class Legitname {
     if (parsed.kind === "name") return this.profile(parsed.handle, q);
 
     let link: Link | undefined;
+    let byUsername = false;
     if (parsed.kind === "telegramId") {
       link = this.store.linkByKey(linkKey("telegram", parsed.id));
     } else if (parsed.kind === "label") {
       for (const p of parsed.platforms) {
-        if (p === "telegram") link = this.store.linkByLabel("telegram", parsed.label);
+        if (p === "telegram") {
+          link = this.store.linkByLabel("telegram", parsed.label);
+          byUsername = !!link;
+        }
         else {
           try { link = this.store.linkByKey(linkKey(p, normalizeAccount(p, parsed.label))); } catch { /* invalid for p */ }
         }
@@ -317,7 +332,35 @@ export class Legitname {
       return { status: "not_linked", query: q };
     }
     const prof = await this.profile(link.handle, q);
-    return { ...prof, status: "verified", matched: this.linkView(link) };
+    const matched: NonNullable<CheckResult["matched"]> = this.linkView(link);
+    if (byUsername) {
+      matched.byUsername = true;
+      matched.labelSeenDays = Math.max(0, Math.floor((this.now() - (link.labelSeenAt ?? link.linkedAt)) / DAY));
+    }
+    return { ...prof, status: "verified", matched };
+  }
+
+  /**
+   * Called for every Telegram user the bot sees (a message, or the author of a replied-to message).
+   * Telegram ids never change, usernames do. So: if this id is linked, show its current username;
+   * and if another link still shows this username, that one is out of date and loses it.
+   */
+  noteTelegramUser(id: string | number, username: string | undefined): void {
+    let key: `0x${string}`;
+    try { key = linkKey("telegram", normalizeAccount("telegram", String(id))); } catch { return; }
+    const current = username ? `@${username}` : null;
+    if (current) {
+      const n = this.store.releaseTelegramLabel(current, key, OLD_USERNAME);
+      if (n) this.log(`telegram username ${current} moved to another account; released from ${n} old link(s)`);
+    }
+    const link = this.store.linkByKey(key);
+    if (!link) return;
+    const label = current ?? OLD_USERNAME;
+    const now = this.now();
+    // write only when something changed, or at most hourly to keep "last seen" fresh
+    if (label !== link.accountLabel || now - (link.labelSeenAt ?? link.linkedAt) > 3600) {
+      this.store.refreshLabel(key, label, now);
+    }
   }
 
   private linkView(l: Link) {

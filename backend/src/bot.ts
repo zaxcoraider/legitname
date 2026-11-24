@@ -36,6 +36,12 @@ export function fmtCheck(r: CheckResult): string {
     if (r.matched) {
       lines.push(`✅ ${labelOf(r.matched.platform, r.matched.label)} belongs to ${r.handle}.ai`);
       if (r.matched.fresh) lines.push(`⚠️ Linked less than 24 hours ago.`);
+      if (r.matched.byUsername) {
+        if ((r.matched.labelSeenDays ?? 0) >= 7) {
+          lines.push(`⚠️ We last saw this account use that username ${r.matched.labelSeenDays} days ago.`);
+        }
+        lines.push(`ℹ️ Usernames can change hands. For a sure check, reply to their message with /check.`);
+      }
     } else lines.push(`✅ ${r.handle}.ai`);
     const others = (r.links ?? [])
       .filter((l) => !(r.matched && l.platform === r.matched.platform && l.label === r.matched.label))
@@ -85,6 +91,17 @@ export function makeBot(p: {
   };
   const label = (ctx: Context) =>
     ctx.from?.username ? `@${ctx.from.username}` : (ctx.from?.first_name ?? "your account");
+
+  // Every user we see: keep linked usernames current, and release usernames that moved to someone else.
+  bot.use(async (ctx, next) => {
+    try {
+      const seen = [ctx.from, ctx.message?.reply_to_message?.from];
+      for (const u of seen) if (u && !u.is_bot) p.service.noteTelegramUser(u.id, u.username);
+    } catch (e) {
+      console.error("noteTelegramUser:", (e as Error).message);
+    }
+    await next();
+  });
 
   bot.command(["start", "help"], (ctx) => ctx.reply(HELP));
 
