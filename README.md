@@ -4,9 +4,9 @@
 
 legitname lets every Agent ID holder (`name.ai` on BNB Chain) prove which Telegram, GitHub, X accounts and websites are theirs, and raise a public "compromised" flag if their wallet or agent is hacked. Anyone, any group bot, and any AI agent can then check a name or an account in seconds.
 
-- Website: `TBD at launch`
+- Website: coming soon
 - Telegram bot: [@legitnamebot](https://t.me/legitnamebot)
-- Contract (BNB Chain mainnet): `TBD at launch`
+- Contract (BNB Chain mainnet): [`0xDEE77C3A85a410092A55d5973989577A63Df76d8`](https://bscscan.com/address/0xDEE77C3A85a410092A55d5973989577A63Df76d8#code) (source verified)
 
 > Built for the Binance Wallet × BNB Chain Agent ID Hackathon. legitname is independent and is not run by Binance or SPACE ID.
 
