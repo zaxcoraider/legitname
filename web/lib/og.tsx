@@ -16,7 +16,7 @@ export function OgFrame({ children }: { children: React.ReactNode }) {
       {children}
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, color: "#9a978c" }}>
         <span>verification for Agent ID · BNB Chain</span>
-        <span style={{ color: "#ffd84d" }}>legitname.app</span>
+        <span style={{ color: "#ffd84d" }}>legitname.xyz</span>
       </div>
     </div>
   );
