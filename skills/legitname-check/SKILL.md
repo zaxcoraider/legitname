@@ -24,7 +24,7 @@ legitname links online accounts to Agent ID (`.ai`) holders on BNB Chain and let
 raise a public panic flag. This skill lets an agent check those facts before acting.
 
 Settings:
-- `LEGITNAME_API` = `<legitname website>/api` (set when the website is live)
+- `LEGITNAME_API` = `https://legitname.xyz/api`
 - `LEGITNAME_REGISTRY` = `0xDEE77C3A85a410092A55d5973989577A63Df76d8` (BNB Chain mainnet, chain id 56)
 
 ## Hard rules

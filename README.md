@@ -4,7 +4,7 @@
 
 legitname lets every Agent ID holder (`name.ai` on BNB Chain) prove which Telegram, GitHub, X accounts and websites are theirs, and raise a public "compromised" flag if their wallet or agent is hacked. Anyone, any group bot, and any AI agent can then check a name or an account in seconds.
 
-- Website: coming soon
+- Website: https://legitname.xyz
 - Telegram bot: [@legitnamebot](https://t.me/legitnamebot)
 - Contract (BNB Chain mainnet): [`0xDEE77C3A85a410092A55d5973989577A63Df76d8`](https://bscscan.com/address/0xDEE77C3A85a410092A55d5973989577A63Df76d8#code) (source verified)
 
@@ -108,10 +108,10 @@ The owner **cannot**: mint, charge fees, upgrade the contract, withdraw funds, c
 Projects can show a live status badge that turns red automatically if their panic flag goes up:
 
 ```html
-<img src="https://legitname.app/badge/yourname.ai" alt="verified on legitname">
+<img src="https://legitname.xyz/badge/yourname.ai" alt="verified on legitname">
 ```
 
-Profile links (`legitname.app/yourname.ai`) also get a social preview card with the current status.
+Profile links (`legitname.xyz/yourname.ai`) also get a social preview card with the current status.
 
 ## Lookalike detection
 

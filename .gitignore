@@ -25,3 +25,6 @@ backend/data/
 *.db-shm
 web/.next/
 web/next-env.d.ts
+
+# Vercel local link
+.vercel

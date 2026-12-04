@@ -1,4 +1,4 @@
-// Embeddable SVG badge: <img src="https://legitname.app/badge/yourname.ai">
+// Embeddable SVG badge: <img src="https://legitname.xyz/badge/yourname.ai">
 type Profile = { status: string; panic?: unknown; lookalikeOf?: string | null };
 
 const esc = (s: string) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);

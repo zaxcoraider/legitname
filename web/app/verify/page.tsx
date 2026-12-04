@@ -38,7 +38,7 @@ export default function Verify() {
           <li>
             <strong>Wait a few seconds</strong>
             The bot replies &ldquo;Telegram is now verified for yourname.ai&rdquo;. Your page is live at
-            legitname.app/yourname.ai.
+            legitname.xyz/yourname.ai.
           </li>
         </ol>
         <div className="warnbox">
@@ -75,7 +75,7 @@ export default function Verify() {
         <h2>Show it on your site</h2>
         <p>Projects can embed a live badge. It turns red automatically if your panic flag goes up.</p>
         <p><img src="/badge/legitname.ai" alt="legitname badge example" height={24} /></p>
-        <p><span className="code">{'<img src="https://legitname.app/badge/yourname.ai" alt="verified on legitname">'}</span></p>
+        <p><span className="code">{'<img src="https://legitname.xyz/badge/yourname.ai" alt="verified on legitname">'}</span></p>
       </section>
 
       <section className="section">
