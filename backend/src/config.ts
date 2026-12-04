@@ -46,7 +46,7 @@ export function readConfig(): Config {
     dbPath: process.env.DB_PATH ?? resolve(import.meta.dirname, "../data/legitname.db"),
     startBlock: process.env.START_BLOCK ? BigInt(process.env.START_BLOCK) : undefined,
     apiPort: Number(process.env.API_PORT ?? 8787),
-    confirmations: BigInt(process.env.CONFIRMATIONS ?? 2),
+    confirmations: BigInt(process.env.CONFIRMATIONS ?? 5),
     pollMs: Number(process.env.POLL_MS ?? 3000),
     sessionMinutes: Number(process.env.SESSION_MINUTES ?? 30),
   };
