@@ -10,6 +10,11 @@ legitname lets every Agent ID holder (`name.ai` on BNB Chain) prove which Telegr
 
 > Built for the Binance Wallet × BNB Chain Agent ID Hackathon. legitname is independent and is not run by Binance or SPACE ID.
 
+## Try it (2 minutes)
+
+- **Check someone:** type a `@username`, a link or a `name.ai` at [legitname.xyz](https://legitname.xyz), or send `/check @username` to [@legitnamebot](https://t.me/legitnamebot).
+- **Verify yourself** (needs an Agent ID): send `/verify yourname` to [@legitnamebot](https://t.me/legitnamebot), then send the tiny BNB amount it shows to the contract with Binance AI Pro. The BNB comes straight back; you only pay gas (a fraction of a cent).
+
 ---
 
 ## The problem
@@ -168,7 +173,7 @@ The contract rejects senders without an Agent ID, so every successful transactio
 
 ```bash
 cd backend && npm install
-REGISTRY=<LegitnameRegistry address> FROM_BLOCK=<deploy block> npx tsx scripts/count-users.ts --names
+REGISTRY=0xDEE77C3A85a410092A55d5973989577A63Df76d8 FROM_BLOCK=135445313 npx tsx scripts/count-users.ts --names
 ```
 
 It reads the contract's events from a BNB Chain RPC (use an archive/full-history RPC for old blocks), confirms each transaction's sender, keeps unique senders, checks each one against the Agent ID registry (`balanceOf`), and counts those whose first transaction falls inside the hackathon Submission Period (2026-11-18 08:00 → 2026-12-09 08:00 UTC). With a paid Etherscan V2 plan (`ETHERSCAN_API_KEY`) it can use the explorer's full transaction list instead.
