@@ -14,42 +14,39 @@ For people, projects and AI agents.
 [![Contract](https://img.shields.io/badge/BNB_Chain_mainnet-source_verified-2ea44f?style=flat-square)](https://bscscan.com/address/0xDEE77C3A85a410092A55d5973989577A63Df76d8#code)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
-[Website](https://legitname.xyz) · [Telegram bot](https://t.me/legitnamebot) · [Contract](https://bscscan.com/address/0xDEE77C3A85a410092A55d5973989577A63Df76d8#code) · [Agent Skill](skills/legitname-check/SKILL.md)
+**[Try it](#try-it)** · [How it works](#how-it-works) · [Agent ID](#how-agent-id-is-used) · [Security](#security-and-owner-powers) · [Contract](#contract-reference) · [API](#api-reference) · [AI agents](#for-ai-agents) · [Run locally](#run-it-locally)
 
 <br>
 
-<a href="https://legitname.xyz/legitname.ai"><img src="https://legitname.xyz/legitname.ai/opengraph-image" alt="Live status card for legitname.ai" width="640"></a>
-
-<sub>Live card, generated from on-chain data.</sub>
+<a href="https://legitname.xyz"><img src="docs/screenshots/home.png" alt="legitname website: Is this really your-admin.ai?" width="820"></a>
 
 </div>
 
 > [!NOTE]
 > Built for the Binance Wallet × BNB Chain Agent ID Hackathon. legitname is independent and is not run by Binance or SPACE ID.
 
-## Contents
-
-- [Try it](#try-it)
-- [The problem](#the-problem)
-- [Features](#features)
-- [How Agent ID is used](#how-agent-id-is-used)
-- [How it works](#how-it-works)
-- [Security and owner powers](#security-and-owner-powers)
-- [Contract reference](#contract-reference)
-- [API reference](#api-reference)
-- [For AI agents](#for-ai-agents)
-- [Run it locally](#run-it-locally)
-- [Counting users](#counting-users)
-- [Limitations](#limitations)
-- [Roadmap](#roadmap)
-
 ## Try it
 
-| I want to… | Do this |
-|---|---|
-| **Check an account or a name** | Type a `@username`, a link or a `name.ai` at [legitname.xyz](https://legitname.xyz), or reply `/check` to any message in a group that has [@legitnamebot](https://t.me/legitnamebot). |
-| **Verify myself** (needs an Agent ID) | Send `/verify yourname` to [@legitnamebot](https://t.me/legitnamebot), then send the tiny BNB amount it shows to the contract with Binance AI Pro. The BNB comes straight back in the same transaction; you only pay gas (a fraction of a cent). |
-| **Show a live badge on my site** | `<img src="https://legitname.xyz/badge/yourname.ai" alt="verified on legitname">` |
+**🔍 Check an account or a name.** Type a `@username`, a link or a `name.ai` at **[legitname.xyz](https://legitname.xyz)**, or reply `/check` to any message in a Telegram group that has [@legitnamebot](https://t.me/legitnamebot).
+
+**✅ Verify yourself** (needs an Agent ID). Send `/verify yourname` to [@legitnamebot](https://t.me/legitnamebot), then send the tiny BNB amount it shows to the contract with Binance AI Pro. The BNB comes straight back in the same transaction; you only pay gas (a fraction of a cent).
+
+**🏷️ Show a live badge on your site.** `<img src="https://legitname.xyz/badge/yourname.ai" alt="verified on legitname">`
+
+<table>
+  <tr>
+    <th width="50%">✅ The real one</th>
+    <th width="50%">❌ The copy</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/profile.png" alt="legitname.ai profile: verified, with its linked Telegram account"></td>
+    <td><img src="docs/screenshots/fake-card.png" alt="Check result for an unknown account: not linked to any Agent ID"></td>
+  </tr>
+  <tr>
+    <td>A verified name shows which accounts really belong to it, how old the Agent ID is, and a QR code to share.</td>
+    <td>An account that isn't linked to any Agent ID gets a clear warning, so a copied name and photo aren't enough.</td>
+  </tr>
+</table>
 
 ## The problem
 
