@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="web/public/brand/avatar-gold.png" alt="legitname logo: Scout" width="112">
+<img src="web/public/brand/scout-icon.svg" alt="legitname logo: Scout" width="120">
 
 # legitname
 
