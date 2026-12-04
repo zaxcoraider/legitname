@@ -36,14 +36,30 @@ if (cfg.telegramToken) {
   void bot.start({ onStart: (me) => console.log(`bot @${me.username} running`) });
 } else console.warn("TELEGRAM_BOT_TOKEN not set: bot disabled");
 
+// Public RPCs are load-balanced: one node can be a few blocks behind the one that gave us the head,
+// so eth_getLogs sometimes says "block range extends beyond current head block". It's harmless (the
+// cursor doesn't move, and the next tick retries), so only log it if it keeps happening.
+const lagStreak = { main: 0, claims: 0 };
+function logPollError(kind: "main" | "claims", e: unknown) {
+  const msg = (e as Error)?.message ?? String(e);
+  if (/beyond current head/i.test(msg)) {
+    lagStreak[kind] += 1;
+    if (lagStreak[kind] % 20 !== 0) return; // ~1 log line per minute if a node stays behind
+    console.error(`${kind} poll: RPC node behind the head ${lagStreak[kind]} times in a row`);
+    return;
+  }
+  console.error(kind === "main" ? "poll error:" : "claims poll error:", msg);
+}
+
 let busy = false;
 setInterval(async () => {
   if (busy) return;
   busy = true;
   try {
     await pollOnce({ chain, store, service, confirmations: cfg.confirmations, startBlock: cfg.startBlock });
+    lagStreak.main = 0;
   } catch (e) {
-    console.error("poll error:", (e as Error).message);
+    logPollError("main", e);
   } finally {
     busy = false;
   }
@@ -56,8 +72,9 @@ setInterval(async () => {
   claimsBusy = true;
   try {
     await pollClaimsOnce({ chain, store, service, confirmations: cfg.confirmations });
+    lagStreak.claims = 0;
   } catch (e) {
-    console.error("claims poll error:", (e as Error).message);
+    logPollError("claims", e);
   } finally {
     claimsBusy = false;
   }
