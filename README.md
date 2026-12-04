@@ -39,11 +39,11 @@ For people, projects and AI agents.
     <th width="50%">❌ The copy</th>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/profile.png" alt="legitname.ai profile: verified, with its linked Telegram account"></td>
+    <td><img src="docs/screenshots/real-card.png" alt="legitname.ai ID card: verified, with its linked Telegram account"></td>
     <td><img src="docs/screenshots/fake-card.png" alt="Check result for an unknown account: not linked to any Agent ID"></td>
   </tr>
   <tr>
-    <td>A verified name shows which accounts really belong to it, how old the Agent ID is, and a QR code to share.</td>
+    <td>The ID card of a verified name: which accounts really belong to it, how old the Agent ID is, and a QR code to share.</td>
     <td>An account that isn't linked to any Agent ID gets a clear warning, so a copied name and photo aren't enough.</td>
   </tr>
 </table>
