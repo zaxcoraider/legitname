@@ -1,14 +1,16 @@
 // Telegram bot: /verify, /check, /panic, /done, /help.
-import { Bot, InputFile, type Context } from "grammy";
+import { Bot, InlineKeyboard, InputFile, type Context } from "grammy";
 import { resolve } from "node:path";
 import type { Address } from "viem";
 import { formatBnb, PANIC_CODE, CLEAR_CODE } from "./codes.js";
-import { normalizeHandle, isPlatform } from "./links.js";
+import { normalizeHandle, normalizeAccount, isPlatform, type Platform } from "./links.js";
 import { labelOf, type CheckResult, type Legitname } from "./service.js";
 
 export const HELP = `legitname: is this really bob.ai?
 
+/verify — pick what to link (buttons)
 /verify yourname — link THIS Telegram account to yourname.ai
+  (yourname = your Agent ID without .ai, e.g. bob for bob.ai)
 /verify yourname github <user> — link a GitHub account
 /verify yourname web <domain> — link a website
 /verify yourname x <handle> — link an X account (proof goes in the bio)
@@ -105,29 +107,40 @@ export function makeBot(p: {
 
   bot.command(["start", "help"], (ctx) => ctx.reply(HELP));
 
-  bot.command("verify", async (ctx) => {
-    if (ctx.chat.type !== "private") return ctx.reply("Please DM me to verify: t.me/" + ctx.me.username);
-    const [name, platformRaw, account] = (ctx.match ?? "").trim().split(/\s+/);
-    if (!name || !normalizeHandle(name)) return ctx.reply("Send: /verify yourname   (your Agent ID, without .ai)");
-    const raw = (platformRaw ?? "telegram").toLowerCase();
-    const platform = raw === "bot" ? "tgbot" : raw;
-    if (!isPlatform(platform)) return ctx.reply("Platforms: telegram (default), github, web, x, bot");
-    if (platform !== "telegram" && !account) {
-      const what = { web: "domain", github: "username", x: "handle", tgbot: "@yourbot" }[platform] ?? "username";
-      return ctx.reply(`Send: /verify ${name} ${raw} <${what}>`);
-    }
+  // Guided /verify: what each platform needs from the user.
+  const ASK: Record<Exclude<Platform, "telegram">, { what: string; ex: string }> = {
+    x: { what: "your X handle", ex: "@bob" },
+    github: { what: "your GitHub username", ex: "bob" },
+    web: { what: "your domain", ex: "bob.com" },
+    tgbot: { what: "your bot's @username", ex: "@bob_helper_bot" },
+  };
+  const BTN: Record<string, string> = { x: "X account", github: "GitHub", web: "Website / domain", tgbot: "My Telegram bot" };
+  // Per-chat wizard state (DMs only). Lost on restart: the user just taps /verify again.
+  type Wizard = { platform: Platform; handle?: string; at: number };
+  const wizards = new Map<string, Wizard>();
+  const WIZARD_MS = 10 * 60_000;
+  const cleanAccount = (platform: Platform, raw: string) => {
+    let a = raw.trim().replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
+    if (platform === "x") a = a.replace(/^(x|twitter)\.com\//i, "");
+    if (platform === "github") a = a.replace(/^github\.com\//i, "").replace(/^@/, "");
+    if (platform === "tgbot") a = a.replace(/^t\.me\//i, "");
+    if ((platform === "x" || platform === "tgbot") && !a.startsWith("@")) a = "@" + a;
+    return a;
+  };
 
+  const startVerify = async (ctx: Context, name: string, platform: Platform, account?: string) => {
     const r = await p.service.startSession({
       handle: name,
       platform,
       accountRaw: platform === "telegram" ? String(ctx.from!.id) : account!,
       accountLabel: platform === "telegram" ? label(ctx) : account!,
-      chatId: String(ctx.chat.id),
+      chatId: String(ctx.chat!.id),
     });
     if (!r.ok) return ctx.reply(`❌ ${r.error}`);
     const h = normalizeHandle(name)!;
     const what = platform === "telegram" ? `this Telegram account (${label(ctx)})`
-      : platform === "tgbot" ? `the Telegram bot ${account}` : platform === "x" ? `the X account ${account}` : `${platform} ${account}`;
+      : platform === "tgbot" ? `the Telegram bot ${account}` : platform === "x" ? `the X account ${account}`
+      : platform === "github" ? `the GitHub account ${account}` : `the website ${account}`;
     let msg =
       `To link ${what} to ${h}.ai:\n\n` +
       `1. Open Binance AI Pro (the wallet that holds ${h}.ai).\n` +
@@ -146,6 +159,72 @@ export function makeBot(p: {
         } as Record<string, string>)[platform];
     }
     return ctx.reply(msg);
+  };
+
+  const askName = async (ctx: Context) => {
+    // If this Telegram account is already linked, offer that name with one tap.
+    let known: string | undefined;
+    try {
+      const r = await p.service.check(`tg:${ctx.from!.id}`);
+      if (r.status === "verified" && r.handle) known = r.handle;
+    } catch { /* just ask */ }
+    const text = "Which Agent ID? Send it without .ai\n(for bob.ai, send: bob)";
+    return known
+      ? ctx.reply(text, { reply_markup: new InlineKeyboard().text(`Use ${known}.ai`, `vn:${known}`) })
+      : ctx.reply(text);
+  };
+
+  // After we know the name: telegram finishes now, others ask for the account.
+  const afterName = async (ctx: Context, w: Wizard, name: string) => {
+    const h = normalizeHandle(name);
+    if (!h) return ctx.reply("That isn't a valid Agent ID. Send just the name, e.g. bob for bob.ai");
+    const key = String(ctx.chat!.id);
+    if (w.platform === "telegram") {
+      wizards.delete(key);
+      return startVerify(ctx, h, "telegram");
+    }
+    w.handle = h;
+    w.at = Date.now();
+    const a = ASK[w.platform];
+    return ctx.reply(`Send ${a.what} (e.g. ${a.ex})`);
+  };
+
+  bot.command("verify", async (ctx) => {
+    if (ctx.chat.type !== "private") return ctx.reply("Please DM me to verify: t.me/" + ctx.me.username);
+    const [name, platformRaw, account] = (ctx.match ?? "").trim().split(/\s+/).filter(Boolean);
+    if (!name) {
+      // Guided mode: show what can be linked.
+      wizards.delete(String(ctx.chat.id));
+      const kb = new InlineKeyboard()
+        .text(`Telegram (${label(ctx)})`, "vp:telegram").row()
+        .text(BTN.x!, "vp:x").text(BTN.github!, "vp:github").row()
+        .text(BTN.web!, "vp:web").text(BTN.tgbot!, "vp:tgbot");
+      return ctx.reply("What do you want to link to your Agent ID?", { reply_markup: kb });
+    }
+    if (!normalizeHandle(name)) return ctx.reply("Send /verify to pick with buttons, or: /verify yourname   (your Agent ID, without .ai)");
+    const raw = (platformRaw ?? "telegram").toLowerCase();
+    const platform = raw === "bot" ? "tgbot" : raw;
+    if (!isPlatform(platform)) return ctx.reply("Platforms: telegram (default), github, web, x, bot");
+    if (platform !== "telegram" && !account) {
+      const what = { web: "domain", github: "username", x: "handle", tgbot: "@yourbot" }[platform] ?? "username";
+      return ctx.reply(`Send: /verify ${name} ${raw} <${what}>`);
+    }
+    return startVerify(ctx, name, platform, account);
+  });
+
+  bot.callbackQuery(/^vp:(telegram|x|github|web|tgbot)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    if (ctx.chat?.type !== "private") return;
+    const platform = ctx.match[1] as Platform;
+    wizards.set(String(ctx.chat.id), { platform, at: Date.now() });
+    return askName(ctx);
+  });
+
+  bot.callbackQuery(/^vn:([a-z0-9]{3,20})$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const w = wizards.get(String(ctx.chat?.id));
+    if (!w || w.handle || Date.now() - w.at > WIZARD_MS) return ctx.reply("That button expired. Send /verify to start again.");
+    return afterName(ctx, w, ctx.match[1]!);
   });
 
   bot.command("unlink", async (ctx) => {
@@ -208,6 +287,30 @@ export function makeBot(p: {
         `To clear it later: send ${formatBnb(CLEAR_CODE)} BNB. It clears after 72 hours (so a thief can't quietly undo it).`,
     ),
   );
+
+  bot.on("message:text", async (ctx, next) => {
+    const key = String(ctx.chat.id);
+    const w = wizards.get(key);
+    if (ctx.chat.type !== "private" || ctx.message.text.startsWith("/")) return next();
+    if (!w) return ctx.reply("Send /verify to link an account to your Agent ID, or /check @user to check someone. /help for all commands.");
+    if (Date.now() - w.at > WIZARD_MS) {
+      wizards.delete(key);
+      return ctx.reply("That took a while, so I reset it. Send /verify to start again.");
+    }
+    const text = ctx.message.text.trim();
+    if (!w.handle) return afterName(ctx, w, text.replace(/\.ai$/i, ""));
+    const account = cleanAccount(w.platform, text);
+    const a = ASK[w.platform as keyof typeof ASK];
+    try {
+      if (/\s/.test(account)) throw new Error("No spaces, please");
+      normalizeAccount(w.platform, account);
+    } catch (e) {
+      w.at = Date.now();
+      return ctx.reply(`❌ ${(e as Error).message}. Send ${a.what} again (e.g. ${a.ex})`);
+    }
+    wizards.delete(key);
+    return startVerify(ctx, w.handle, w.platform, account);
+  });
 
   bot.catch((err) => console.error("bot error:", err.message));
   return bot;
