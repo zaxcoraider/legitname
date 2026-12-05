@@ -16,7 +16,7 @@ export const HELP = `legitname: is this really bob.ai?
 /verify yourname x <handle> — link an X account (proof goes in the bio)
 /verify yourname bot <@yourbot> — link a Telegram bot (proof goes in its About text)
 /check @user | link | name.ai — is it verified?
-/unlink — remove THIS Telegram account from its name (asks first)
+/unlink — see your links and remove one (asks first)
 /unlink yourname telegram @user (or github / web / x / bot) — owner removes a link
 /panic — how to flag your name as compromised
 Reply to someone's message with /check to check them.`;
@@ -242,48 +242,106 @@ export function makeBot(p: {
     return afterName(ctx, w, ctx.match[1]!);
   });
 
+  // /unlink: list every link of the name as buttons, confirm, then remove.
+  // This Telegram account goes at once (tapping from it is the proof); any other link
+  // needs a send from the name's wallet, so a stolen Telegram can't strip the rest.
+  type UnlinkItem = { platform: Platform; label: string; self: boolean };
+  const unlinks = new Map<string, { id: string; handle: string; items: UnlinkItem[]; at: number }>();
+  const NAMES: Record<Platform, string> = { telegram: "Telegram", x: "X", github: "GitHub", web: "Website", tgbot: "Telegram bot" };
+
+  const startUnlink = async (ctx: Context, name: string, platform: Platform, account: string) => {
+    const r = await p.service.startSession({
+      handle: name, platform, accountRaw: account, accountLabel: account, chatId: String(ctx.chat!.id), action: "unlink",
+    });
+    if (!r.ok) return ctx.reply(`❌ ${r.error}`);
+    const h = normalizeHandle(name)!;
+    return ctx.reply(
+      `To remove ${NAMES[platform]} ${account} from ${h}.ai, prove you own ${h}.ai:\n\n` +
+        `Send EXACTLY ${r.amount} BNB to the legitname contract from the wallet that holds ${h}.ai:\n${p.registry}\n` +
+        `The BNB comes straight back. ⏳ ${p.sessionMinutes} minutes.\n` +
+        `🔒 Only send this if YOU typed /unlink here.`,
+    );
+  };
+
+  const listLinks = async (ctx: Context, handle: string, selfLabel?: string) => {
+    const r = await p.service.check(`${handle}.ai`);
+    if (r.status === "no_such_name") return ctx.reply(`❌ ${handle}.ai is not a claimed Agent ID.`);
+    const items: UnlinkItem[] = (r.links ?? []).map((l) => ({
+      platform: l.platform as Platform,
+      label: l.label,
+      self: l.platform === "telegram" && l.label === selfLabel,
+    }));
+    if (!items.length) return ctx.reply(`${handle}.ai has no linked accounts.`);
+    // Each list gets an id, so buttons from an older list can't act on a newer one.
+    const id = Date.now().toString(36).slice(-6);
+    unlinks.set(String(ctx.chat!.id), { id, handle, items, at: Date.now() });
+    const kb = new InlineKeyboard();
+    items.forEach((it, i) => kb.text(`${NAMES[it.platform]} ${it.label}${it.self ? " (this account)" : ""}`, `uk:${id}:${i}`).row());
+    kb.text("Cancel", "ul:no");
+    return ctx.reply(`Linked to ${handle}.ai. Tap one to remove it:`, { reply_markup: kb });
+  };
+
   bot.command("unlink", async (ctx) => {
     if (ctx.chat.type !== "private") return ctx.reply("Please DM me: t.me/" + ctx.me.username);
     const [name, platformRaw, account] = (ctx.match ?? "").trim().split(/\s+/).filter(Boolean);
 
     if (!name) {
-      // Removing is permanent (re-linking costs a send), so ask first: one menu tap must not wipe it.
-      let handle: string | undefined;
+      let handle: string | undefined, selfLabel: string | undefined;
       try {
         const r = await p.service.check(`tg:${ctx.from!.id}`);
-        if (r.status === "verified" && r.handle) handle = r.handle;
+        if (r.status === "verified" && r.handle) { handle = r.handle; selfLabel = r.matched?.label; }
       } catch { /* fall through */ }
-      if (!handle) return ctx.reply("This Telegram account isn't linked to any name.\nTo remove another link: /unlink yourname github <user> (or telegram / web / x / bot)");
-      return ctx.reply(
-        `Remove this Telegram account (${label(ctx)}) from ${handle}.ai?\n\n` +
-          `You'll stop getting alerts for ${handle}.ai here, and linking it again needs a new send.`,
-        { reply_markup: new InlineKeyboard().text("Yes, remove it", "ul:yes").text("Cancel", "ul:no") },
-      );
+      if (!handle) return ctx.reply("This Telegram account isn't linked to any name.\nTo see a name's links and remove one: /unlink yourname   (without .ai)");
+      return listLinks(ctx, handle, selfLabel);
+    }
+    if (!platformRaw) {
+      const h = normalizeHandle(name);
+      if (!h) return ctx.reply("Send /unlink yourname   (your Agent ID without .ai)");
+      let selfLabel: string | undefined;
+      try {
+        const r = await p.service.check(`tg:${ctx.from!.id}`);
+        if (r.status === "verified" && r.handle === h) selfLabel = r.matched?.label;
+      } catch { /* not self */ }
+      return listLinks(ctx, h, selfLabel);
     }
 
-    const platform = ((platformRaw ?? "").toLowerCase() === "bot" ? "tgbot" : (platformRaw ?? "").toLowerCase());
+    const platform = (platformRaw.toLowerCase() === "bot" ? "tgbot" : platformRaw.toLowerCase());
     if (!normalizeHandle(name) || !isPlatform(platform) || !account) {
-      return ctx.reply("Send /unlink to remove this Telegram account, or:\n/unlink yourname telegram @user\n/unlink yourname github <user>\n/unlink yourname web <domain>\n/unlink yourname x <handle>\n/unlink yourname bot <@yourbot>");
+      return ctx.reply("Send /unlink to pick from a list, or:\n/unlink yourname telegram @user\n/unlink yourname github <user>\n/unlink yourname web <domain>\n/unlink yourname x <handle>\n/unlink yourname bot <@yourbot>");
     }
-    const r = await p.service.startSession({
-      handle: name, platform, accountRaw: account, accountLabel: account, chatId: String(ctx.chat.id), action: "unlink",
-    });
-    if (!r.ok) return ctx.reply(`❌ ${r.error}`);
-    const h = normalizeHandle(name)!;
-    return ctx.reply(
-      `To remove ${platform} ${account} from ${h}.ai, prove you own ${h}.ai:\n\n` +
-        `Send EXACTLY ${r.amount} BNB to the legitname contract from the wallet that holds ${h}.ai:\n${p.registry}\n` +
-        `The BNB comes straight back. ⏳ ${p.sessionMinutes} minutes.\n` +
-        `🔒 Only send this if YOU typed /unlink here.`,
-    );
+    return startUnlink(ctx, name, platform, account);
   });
 
-  bot.callbackQuery(/^ul:(yes|no)$/, async (ctx) => {
+  const unlinkPick = (ctx: Context, id: string, i: number) => {
+    const st = unlinks.get(String(ctx.chat?.id));
+    if (!st || st.id !== id || Date.now() - st.at > WIZARD_MS || !st.items[i]) return undefined;
+    return { st, it: st.items[i]! };
+  };
+
+  bot.callbackQuery(/^uk:([a-z0-9]{1,8}):(\d{1,2})$/, async (ctx) => {
     await ctx.answerCallbackQuery();
-    if (ctx.chat?.type !== "private") return;
-    // Tapping removes the button so it can't be tapped twice.
     await ctx.editMessageReplyMarkup().catch(() => {});
-    if (ctx.match[1] === "no") return ctx.reply("OK, nothing changed.");
+    const pick = unlinkPick(ctx, ctx.match[1]!, Number(ctx.match[2]));
+    if (!pick) return ctx.reply("That list expired. Send /unlink again.");
+    const { st, it } = pick;
+    const what = `${NAMES[it.platform]} ${it.label}`;
+    const note = it.self
+      ? `You'll stop getting alerts for ${st.handle}.ai here, and linking it again needs a new send.`
+      : `To prove you own ${st.handle}.ai, you'll make a small send that comes straight back.`;
+    return ctx.reply(`Remove ${what} from ${st.handle}.ai?\n\n${note}`, {
+      reply_markup: new InlineKeyboard().text("Yes, remove it", `uy:${ctx.match[1]}:${ctx.match[2]}`).text("Cancel", "ul:no"),
+    });
+  });
+
+  bot.callbackQuery(/^uy:([a-z0-9]{1,8}):(\d{1,2})$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    // Remove the buttons so it can't be tapped twice.
+    await ctx.editMessageReplyMarkup().catch(() => {});
+    const pick = unlinkPick(ctx, ctx.match[1]!, Number(ctx.match[2]));
+    if (!pick) return ctx.reply("That list expired. Send /unlink again.");
+    const { st, it } = pick;
+    unlinks.delete(String(ctx.chat!.id));
+    if (!it.self) return startUnlink(ctx, st.handle, it.platform, it.label);
     try {
       // The tapper's own id: this Telegram account asks to be removed, so tapping from it is the proof.
       const was = await p.service.unlinkTelegramSelf(String(ctx.from.id));
@@ -291,6 +349,13 @@ export function makeBot(p: {
     } catch {
       return ctx.reply("Something went wrong removing the link. Please try again in a few minutes.");
     }
+  });
+
+  bot.callbackQuery("ul:no", async (ctx) => {
+    await ctx.answerCallbackQuery();
+    await ctx.editMessageReplyMarkup().catch(() => {});
+    unlinks.delete(String(ctx.chat?.id));
+    return ctx.reply("OK, nothing changed.");
   });
 
   bot.command("done", async (ctx) => {
