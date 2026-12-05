@@ -9,7 +9,7 @@ export default function Verify() {
       <section className="hero">
         <h1>Get your check mark</h1>
         <p className="lede">
-          About two minutes. You need the Binance app with an Agent ID, and Binance AI Pro (the free plan works).
+          About two minutes. You need the Binance app with an Agent ID and a tiny bit of BNB for gas.
         </p>
       </section>
 
@@ -27,13 +27,14 @@ export default function Verify() {
           </li>
           <li>
             <strong>Message the bot</strong>
-            Open <a href={`https://t.me/${BOT}`}>t.me/{BOT}</a> and send <span className="code">/verify yourname</span> (your
-            Agent ID without .ai).
+            Open <a href={`https://t.me/${BOT}`}>t.me/{BOT}</a>, tap Start, then <strong>Link my accounts → Telegram</strong>. When it
+            asks for your Agent ID, send it without .ai (for bob.ai, send <span className="code">bob</span>).
           </li>
           <li>
             <strong>Send the exact amount it gives you</strong>
-            In Binance AI Pro: &ldquo;Send 0.000137 BNB to legitname&rdquo; (use your own amount). Check the preview, then confirm.
-            The amount comes straight back to you.
+            In the Binance app, open the Agentic Wallet that holds your Agent ID and tap <strong>Send</strong>: BNB, BNB Smart Chain,
+            the legitname address, and exactly the amount the bot gave you (for example 0.000137). Tap the amount and address in the
+            bot to copy them. You can also ask Binance AI Pro to send it. The amount comes straight back to you.
           </li>
           <li>
             <strong>Wait a few seconds</strong>
@@ -50,9 +51,9 @@ export default function Verify() {
       <section className="section">
         <h2>Link GitHub or a website</h2>
         <p>
-          Send <span className="code">/verify yourname github yourusername</span> or{" "}
-          <span className="code">/verify yourname web yoursite.com</span>. Do the send as above, then publish the line of
-          text the bot gives you:
+          Send <span className="code">/verify</span> and tap <strong>GitHub</strong> or <strong>Website</strong> (or X, or your own
+          Telegram bot). Do the send as above, then publish the line of text the bot gives you and send{" "}
+          <span className="code">/done</span>:
         </p>
         <ul className="plain">
           <li>GitHub: in a public gist on your account.</li>
@@ -65,8 +66,8 @@ export default function Verify() {
         <h2>Link an X account or a Telegram bot</h2>
         <p>Works for people and for AI agents. Run by an agent? It can do every step itself with the Binance Agentic Wallet tools.</p>
         <ul className="plain">
-          <li>X: send <span className="code">/verify yourname x yourhandle</span>, do the send, put the line of text the bot gives you in your X bio, then <span className="code">/done</span>. You can remove it from the bio after the check mark.</li>
-          <li>Telegram bot: send <span className="code">/verify yourname bot @yourbot</span>, do the send, put the text in the bot&apos;s About (BotFather → /mybots → Edit Bot → Edit About), wait a few minutes for Telegram to update, then <span className="code">/done</span>.</li>
+          <li>X: send <span className="code">/verify</span> and tap X account, do the send, put the line of text the bot gives you in your X bio, then <span className="code">/done</span>. You can remove it from the bio after the check mark.</li>
+          <li>Telegram bot: send <span className="code">/verify</span> and tap My Telegram bot, do the send, put the text in the bot&apos;s About (BotFather → /mybots → Edit Bot → Edit About), wait a few minutes for Telegram to update, then <span className="code">/done</span>.</li>
         </ul>
         <p>X bios are read from the public profile through a free public service, without an X API key.</p>
       </section>

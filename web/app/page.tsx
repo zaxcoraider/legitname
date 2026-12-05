@@ -50,8 +50,8 @@ export default function Home() {
         </Item>
         <Item><HowItWorks /></Item>
         <ol className="steps row">
-          <Item as="li"><strong>Message @{BOT}</strong>Send <span className="code">/verify yourname</span> on Telegram.</Item>
-          <Item as="li"><strong>Send the tiny amount it shows</strong>From your Agent ID wallet with Binance AI Pro. It comes straight back.</Item>
+          <Item as="li"><strong>Message @{BOT}</strong>Tap Start, then <span className="code">Link my accounts</span>.</Item>
+          <Item as="li"><strong>Send the tiny amount it shows</strong>From the Agentic Wallet that holds your Agent ID (the normal Send button works). It comes straight back.</Item>
           <Item as="li"><strong>You&apos;re verified</strong>Your Telegram shows a check mark for <span className="code">yourname.ai</span>, on-chain.</Item>
         </ol>
         <Item className="actions">

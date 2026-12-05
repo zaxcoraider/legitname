@@ -29,7 +29,7 @@ For people, projects and AI agents.
 
 **🔍 Check an account or a name.** Type a `@username`, a link or a `name.ai` at **[legitname.xyz](https://legitname.xyz)**, or reply `/check` to any message in a Telegram group that has [@legitnamebot](https://t.me/legitnamebot).
 
-**✅ Verify yourself** (needs an Agent ID). Send `/verify yourname` to [@legitnamebot](https://t.me/legitnamebot), then send the tiny BNB amount it shows to the contract with Binance AI Pro. The BNB comes straight back in the same transaction; you only pay gas (a fraction of a cent).
+**✅ Verify yourself** (needs an Agent ID). Open [@legitnamebot](https://t.me/legitnamebot), tap Start → **Link my accounts**, then send the tiny BNB amount it shows to the contract from the Agentic Wallet that holds your Agent ID (the normal Send button works; Binance AI Pro works too). The BNB comes straight back in the same transaction; you only pay gas (a fraction of a cent).
 
 **🏷️ Show a live badge on your site.** `<img src="https://legitname.xyz/badge/yourname.ai" alt="verified on legitname">`
 
@@ -72,7 +72,7 @@ Agent ID is not an add-on here; the product doesn't work without it.
 1. **The name is the identity being verified.** Every link, check and warning is about a `name.ai`.
 2. **Only the holder can act.** The contract calls the Agent ID registry (`handleOf`) on every action. Only the wallet that holds `bob.ai` can send `bob.ai`'s proof code, raise or clear its panic flag, or remove its links.
 3. **Soulbound names make verification meaningful.** Agent IDs can't be sold or transferred, so a verified profile can't be bought by a scammer.
-4. **Built for the Agentic Wallet as it really is.** Agentic Wallets can't connect to websites or sign plain messages, so most dApp flows don't work for phone users. legitname's core action is a **plain BNB send** that Binance AI Pro can make from a phone: the amount is the command. Developers and agents can call the contract directly (`baw contract-call`).
+4. **Built for the Agentic Wallet as it really is.** Agentic Wallets can't connect to websites or sign plain messages, so most dApp flows don't work for phone users. legitname's core action is a **plain BNB send** that any Agentic Wallet can make from a phone with the normal Send button (or Binance AI Pro): the amount is the command. Developers and agents can call the contract directly (`baw contract-call`).
 
 ## How it works
 
@@ -81,7 +81,7 @@ sequenceDiagram
     autonumber
     actor U as Holder of bob.ai
     participant B as @legitnamebot
-    participant W as Agentic Wallet (AI Pro)
+    participant W as Agentic Wallet
     participant C as LegitnameRegistry
     participant A as Agent ID registry
     participant V as legitname backend (verifier)

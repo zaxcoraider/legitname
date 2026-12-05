@@ -3,7 +3,7 @@
 import { useReducedMotion } from "motion/react";
 
 const NODES = [
-  { t: "You", s: "Binance AI Pro", icon: "phone" },
+  { t: "You", s: "Agentic Wallet", icon: "phone" },
   { t: "legitname contract", s: "BNB Chain", icon: "chain" },
   { t: "@legitnamebot", s: "checks the code", icon: "bot" },
   { t: "Verified", s: "on-chain, for everyone", icon: "check" },
@@ -23,7 +23,7 @@ export function HowItWorks() {
   const reduce = useReducedMotion();
   const W = 900, y = 70, xs = [90, 340, 590, 820];
   return (
-    <figure className="flow" aria-label="How it works: you send a tiny amount from Binance AI Pro, the legitname contract on BNB Chain records it, the bot checks the code and writes your verified link on-chain.">
+    <figure className="flow" aria-label="How it works: you send a tiny amount from your Agentic Wallet, the legitname contract on BNB Chain records it, the bot checks the code and writes your verified link on-chain.">
       <svg viewBox={`0 0 ${W} 170`} className="flow-h" aria-hidden="true">
         {xs.slice(0, -1).map((x, i) => {
           const d = `M${x + 38} ${y} L${xs[i + 1]! - 38} ${y}`;

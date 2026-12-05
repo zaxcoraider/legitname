@@ -186,7 +186,7 @@ export function makeBot(p: {
     const e = esc;
     let msg =
       `To link ${e(what)} to ${h}.ai:\n\n` +
-      `1. Open Binance AI Pro (the wallet that holds ${h}.ai).\n` +
+      `1. In the Binance app, open the Agentic Wallet that holds ${h}.ai and tap Send (or ask Binance AI Pro to send it).\n` +
       `2. Send EXACTLY <code>${r.amount}</code> BNB to the legitname contract (tap to copy):\n<code>${p.registry}</code>\n` +
       `   (Add it to your Address Book first. Binance will warn it's a contract: that's normal.)\n` +
       `3. The BNB comes straight back to you. You only pay a tiny gas fee.\n\n` +
