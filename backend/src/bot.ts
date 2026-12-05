@@ -16,10 +16,13 @@ export const HELP = `legitname: is this really bob.ai?
 /verify yourname x <handle> — link an X account (proof goes in the bio)
 /verify yourname bot <@yourbot> — link a Telegram bot (proof goes in its About text)
 /check @user | link | name.ai — is it verified?
+/start — what this bot does
 /unlink — see your links and remove one (asks first)
 /unlink yourname telegram @user (or github / web / x / bot) — owner removes a link
 /panic — how to flag your name as compromised
 Reply to someone's message with /check to check them.`;
+
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export function fmtCheck(r: CheckResult): string {
   if (r.status === "bad_query") return "I couldn't read that. Try /check @user, a link, or name.ai";
@@ -105,7 +108,38 @@ export function makeBot(p: {
     await next();
   });
 
-  bot.command(["start", "help"], (ctx) => ctx.reply(HELP));
+  const WELCOME =
+    `👋 I'm legitname. I answer one question: is this really bob.ai?\n\n` +
+    `• Got an Agent ID (.ai name)? Link your Telegram, X, GitHub or website to it, so people can tell you from fakes.\n` +
+    `• Talking to someone who says they're "official"? Check them before you trust them or send money.\n\n` +
+    `Linking costs only a tiny gas fee. The BNB you send comes straight back.`;
+  const startKb = () => new InlineKeyboard()
+    .text("✅ Link my accounts", "go:verify").row()
+    .text("🔍 Check someone", "go:check").text("❓ How it works", "go:how");
+  bot.command("start", (ctx) => ctx.reply(WELCOME, { reply_markup: startKb() }));
+  bot.command("help", (ctx) => ctx.reply(HELP));
+  bot.callbackQuery("go:check", async (ctx) => {
+    await ctx.answerCallbackQuery();
+    return ctx.reply(
+      "Send /check followed by any of these:\n" +
+        "• a Telegram username: /check @someone\n" +
+        "• an Agent ID: /check bob.ai\n" +
+        "• a link: /check x.com/someone\n\n" +
+        "Best check in a group: reply to their message with /check (usernames can be copied, Telegram ids can't).",
+    );
+  });
+  bot.callbackQuery("go:how", async (ctx) => {
+    await ctx.answerCallbackQuery();
+    return ctx.reply(
+      "How it works:\n\n" +
+        "1. You tell me which account to link (/verify).\n" +
+        "2. You send a small, exact amount of BNB from the Binance wallet that holds your Agent ID. That proves you own the name. The BNB comes straight back; you pay only gas.\n" +
+        "3. I write the link on BNB Chain. Anyone can then /check you, here or on legitname.xyz.\n\n" +
+        "Hacked? /panic puts a 🚨 warning on your name for everyone at once.\n\n" +
+        "I never ask for your seed phrase, private key or login codes. Nobody from legitname will DM you first.",
+      { reply_markup: new InlineKeyboard().text("✅ Link my accounts", "go:verify") },
+    );
+  });
 
   // Guided /verify: what each platform needs from the user.
   const ASK: Record<Exclude<Platform, "telegram">, { what: string; ex: string }> = {
@@ -136,29 +170,39 @@ export function makeBot(p: {
       accountLabel: platform === "telegram" ? label(ctx) : account!,
       chatId: String(ctx.chat!.id),
     });
-    if (!r.ok) return ctx.reply(r.already ? r.error! : `❌ ${r.error}`);
+    if (!r.ok) {
+      if (r.already) { await ctx.reply(r.error!); return "done" as const; }
+      const notClaimed = /not claimed/.test(r.error ?? "");
+      const hint = notClaimed
+        ? "\n\nCheck the spelling and send the name again (without .ai). No Agent ID yet? Claim one in the Binance app: Wallet → the Agent ID banner on the home page."
+        : "";
+      await ctx.reply(`❌ ${r.error}${hint}`);
+      return notClaimed ? ("retry-name" as const) : ("done" as const);
+    }
     const h = normalizeHandle(name)!;
     const what = platform === "telegram" ? `this Telegram account (${label(ctx)})`
       : platform === "tgbot" ? `the Telegram bot ${account}` : platform === "x" ? `the X account ${account}`
       : platform === "github" ? `the GitHub account ${account}` : `the website ${account}`;
+    const e = esc;
     let msg =
-      `To link ${what} to ${h}.ai:\n\n` +
+      `To link ${e(what)} to ${h}.ai:\n\n` +
       `1. Open Binance AI Pro (the wallet that holds ${h}.ai).\n` +
-      `2. Send EXACTLY ${r.amount} BNB to the legitname contract:\n${p.registry}\n` +
+      `2. Send EXACTLY <code>${r.amount}</code> BNB to the legitname contract (tap to copy):\n<code>${p.registry}</code>\n` +
       `   (Add it to your Address Book first. Binance will warn it's a contract: that's normal.)\n` +
       `3. The BNB comes straight back to you. You only pay a tiny gas fee.\n\n` +
-      `⏳ This code works for ${p.sessionMinutes} minutes.\n` +
+      `⏳ This code works for ${p.sessionMinutes} minutes. I'll message you here when it's done.\n` +
       `🔒 Only send this if YOU typed /verify here. Never send a code someone else gave you.`;
     if (r.proof) {
-      msg += `\n\nAlso publish this exact text, then send /done:\n${r.proof}\n` +
-        ({
-          github: `(in a public gist on github.com/${account})`,
+      msg += `\n\nAlso publish this exact text, then send /done:\n<code>${e(r.proof)}</code>\n` +
+        e(({
+          github: `(in a public gist on github.com/${account}. A secret gist won't work.)`,
           web: `(as a DNS TXT record of ${account}, or in https://${account}/.well-known/legitname.txt)`,
           x: `(anywhere in the bio of x.com/${String(account).replace(/^@/, "")}; you can remove it after the ✅)`,
           tgbot: `(in the bot's About text: @BotFather → /mybots → your bot → Edit Bot → Edit About, or setMyShortDescription in the Bot API. Telegram can take a few minutes to show it publicly; send /done after that)`,
-        } as Record<string, string>)[platform];
+        } as Record<string, string>)[platform]!);
     }
-    return ctx.reply(msg);
+    await ctx.reply(msg, { parse_mode: "HTML", link_preview_options: { is_disabled: true } });
+    return "done" as const;
   };
 
   const askName = async (ctx: Context) => {
@@ -180,8 +224,10 @@ export function makeBot(p: {
     if (!h) return ctx.reply("That isn't a valid Agent ID. Send just the name, e.g. bob for bob.ai");
     const key = String(ctx.chat!.id);
     if (w.platform === "telegram") {
-      wizards.delete(key);
-      return startVerify(ctx, h, "telegram");
+      // Keep the wizard if the name was wrong, so they can just type it again.
+      if ((await startVerify(ctx, h, "telegram")) === "retry-name") w.at = Date.now();
+      else wizards.delete(key);
+      return;
     }
     w.handle = h;
     w.at = Date.now();
@@ -189,33 +235,41 @@ export function makeBot(p: {
     return ctx.reply(`Send ${a.what} (e.g. ${a.ex})`);
   };
 
+  const showVerifyMenu = async (ctx: Context) => {
+    // Guided mode: show what can be linked.
+    wizards.delete(String(ctx.chat!.id));
+    // Mark what this person's name already has (known when their Telegram is linked).
+    const done = new Set<string>();
+    let known: string | undefined;
+    try {
+      const r = await p.service.check(`tg:${ctx.from!.id}`);
+      if (r.status === "verified" && r.handle) {
+        known = r.handle;
+        done.add("telegram");
+        for (const l of r.links ?? []) done.add(l.platform);
+      }
+    } catch { /* show plain buttons */ }
+    const t = (pl: string, text: string) => (done.has(pl) ? `${text} ✅` : text);
+    const kb = new InlineKeyboard()
+      .text(t("telegram", `Telegram (${label(ctx)})`), "vp:telegram").row()
+      .text(t("x", BTN.x!), "vp:x").text(t("github", BTN.github!), "vp:github").row()
+      .text(t("web", BTN.web!), "vp:web").text(t("tgbot", BTN.tgbot!), "vp:tgbot");
+    const head = known
+      ? `What do you want to link to ${known}.ai?\n✅ = already linked (you can add another account).`
+      : "What do you want to link to your Agent ID?";
+    return ctx.reply(head, { reply_markup: kb });
+  };
+
+  bot.callbackQuery("go:verify", async (ctx) => {
+    await ctx.answerCallbackQuery();
+    if (ctx.chat?.type !== "private") return;
+    return showVerifyMenu(ctx);
+  });
+
   bot.command("verify", async (ctx) => {
     if (ctx.chat.type !== "private") return ctx.reply("Please DM me to verify: t.me/" + ctx.me.username);
     const [name, platformRaw, account] = (ctx.match ?? "").trim().split(/\s+/).filter(Boolean);
-    if (!name) {
-      // Guided mode: show what can be linked.
-      wizards.delete(String(ctx.chat.id));
-      // Mark what this person's name already has (known when their Telegram is linked).
-      const done = new Set<string>();
-      let known: string | undefined;
-      try {
-        const r = await p.service.check(`tg:${ctx.from!.id}`);
-        if (r.status === "verified" && r.handle) {
-          known = r.handle;
-          done.add("telegram");
-          for (const l of r.links ?? []) done.add(l.platform);
-        }
-      } catch { /* show plain buttons */ }
-      const t = (pl: string, text: string) => (done.has(pl) ? `${text} ✅` : text);
-      const kb = new InlineKeyboard()
-        .text(t("telegram", `Telegram (${label(ctx)})`), "vp:telegram").row()
-        .text(t("x", BTN.x!), "vp:x").text(t("github", BTN.github!), "vp:github").row()
-        .text(t("web", BTN.web!), "vp:web").text(t("tgbot", BTN.tgbot!), "vp:tgbot");
-      const head = known
-        ? `What do you want to link to ${known}.ai?\n✅ = already linked (you can add another account).`
-        : "What do you want to link to your Agent ID?";
-      return ctx.reply(head, { reply_markup: kb });
-    }
+    if (!name) return showVerifyMenu(ctx);
     if (!normalizeHandle(name)) return ctx.reply("Send /verify to pick with buttons, or: /verify yourname   (your Agent ID, without .ai)");
     const raw = (platformRaw ?? "telegram").toLowerCase();
     const platform = raw === "bot" ? "tgbot" : raw;
@@ -256,10 +310,11 @@ export function makeBot(p: {
     if (!r.ok) return ctx.reply(`❌ ${r.error}`);
     const h = normalizeHandle(name)!;
     return ctx.reply(
-      `To remove ${NAMES[platform]} ${account} from ${h}.ai, prove you own ${h}.ai:\n\n` +
-        `Send EXACTLY ${r.amount} BNB to the legitname contract from the wallet that holds ${h}.ai:\n${p.registry}\n` +
+      `To remove ${NAMES[platform]} ${esc(account)} from ${h}.ai, prove you own ${h}.ai:\n\n` +
+        `Send EXACTLY <code>${r.amount}</code> BNB to the legitname contract from the wallet that holds ${h}.ai (tap to copy):\n<code>${p.registry}</code>\n` +
         `The BNB comes straight back. ⏳ ${p.sessionMinutes} minutes.\n` +
         `🔒 Only send this if YOU typed /unlink here.`,
+      { parse_mode: "HTML" },
     );
   };
 
@@ -382,9 +437,10 @@ export function makeBot(p: {
   bot.command("panic", (ctx) =>
     ctx.reply(
       `If your wallet or agent is hacked:\n` +
-        `Send ${formatBnb(PANIC_CODE)} BNB from the wallet that holds your Agent ID to:\n${p.registry}\n` +
+        `Send <code>${formatBnb(PANIC_CODE)}</code> BNB from the wallet that holds your Agent ID to (tap to copy):\n<code>${p.registry}</code>\n` +
         `Your name shows 🚨 to everyone at once. The BNB comes back to you.\n\n` +
-        `To clear it later: send ${formatBnb(CLEAR_CODE)} BNB. It clears after 72 hours (so a thief can't quietly undo it).`,
+        `To clear it later: send <code>${formatBnb(CLEAR_CODE)}</code> BNB. It clears after 72 hours (so a thief can't quietly undo it).`,
+      { parse_mode: "HTML" },
     ),
   );
 
@@ -408,8 +464,10 @@ export function makeBot(p: {
       w.at = Date.now();
       return ctx.reply(`❌ ${(e as Error).message}. Send ${a.what} again (e.g. ${a.ex})`);
     }
-    wizards.delete(key);
-    return startVerify(ctx, w.handle, w.platform, account);
+    if ((await startVerify(ctx, w.handle, w.platform, account)) === "retry-name") {
+      w.handle = undefined; // the name was wrong: ask for it again
+      w.at = Date.now();
+    } else wizards.delete(key);
   });
 
   bot.catch((err) => console.error("bot error:", err.message));

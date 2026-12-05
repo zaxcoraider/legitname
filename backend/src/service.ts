@@ -190,6 +190,7 @@ export class Legitname {
       return;
     }
     if (s.platform === "telegram") {
+      await this.say(s, `✅ Got your send from ${handle}.ai. Writing the link on BNB Chain now (under a minute)…`);
       await this.link(s);
       return;
     }
@@ -230,7 +231,10 @@ export class Legitname {
         linkedAt: this.now(),
       });
       this.store.updateSession(s.id, { status: "done", linkTx });
-      await this.say(s, `✅ ${labelOf(s.platform, s.accountLabel)} is now verified for ${s.handle}.ai.`);
+      await this.say(s,
+        `✅ ${labelOf(s.platform, s.accountLabel)} is now verified for ${s.handle}.ai.\n\n` +
+        `Your public profile: https://legitname.xyz/${s.handle}.ai\n` +
+        `Share it so people can check you're the real ${s.handle}.ai. Link more accounts: /verify`);
     } catch (e) {
       this.store.updateSession(s.id, { status: "failed", error: (e as Error).message });
       await this.say(s, `Something went wrong writing your link. Please try /verify again in a few minutes.`);
