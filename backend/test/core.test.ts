@@ -408,6 +408,10 @@ describe("X and Telegram bot proofs", async () => {
   it("X: bio must contain the proof and belong to that handle", () => {
     expect(bioHasProof({ user: { screen_name: "BobAgent", description: `AI agent. ${proof}` } }, "bobagent", proof)).toBe(true);
     expect(bioHasProof({ user: { screen_name: "Imposter", description: proof } }, "bobagent", proof)).toBe(false);
+    // X auto-links "bob.ai" in bios; the API returns it with a scheme
+    expect(bioHasProof({ user: { screen_name: "BobAgent", description: `dev\nlegitname-verify=http://bob.ai` } }, "bobagent", proof)).toBe(true);
+    expect(bioHasProof({ user: { screen_name: "BobAgent", description: `legitname-verify=https://bob.ai` } }, "bobagent", proof)).toBe(true);
+    expect(bioHasProof({ user: { screen_name: "BobAgent", description: `legitname-verify=http://notbob.ai` } }, "bobagent", proof)).toBe(false);
     expect(bioHasProof({ user: { screen_name: "bobagent", description: "no proof" } }, "bobagent", proof)).toBe(false);
     expect(bioHasProof({ code: 404 }, "bobagent", proof)).toBe(false);
   });

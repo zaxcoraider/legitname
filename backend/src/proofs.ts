@@ -37,7 +37,9 @@ async function fetchText(url: string, maxBytes = 20_000): Promise<string | null>
 export function bioHasProof(json: unknown, user: string, text: string): boolean {
   const u = (json as { user?: { screen_name?: string; description?: string } })?.user;
   if (!u || u.screen_name?.toLowerCase() !== user) return false;
-  return hasProof(u.description ?? "", text);
+  // X turns "name.ai" into a link, so the bio comes back as "legitname-verify=http://name.ai".
+  const bio = (u.description ?? "").replace(/=\s*https?:\/\/(www\.)?/gi, "=");
+  return hasProof(bio, text);
 }
 
 const decode = (s: string) =>
