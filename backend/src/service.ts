@@ -13,6 +13,8 @@ export type Notify = (chatId: string, text: string) => Promise<void>;
 export interface StartResult {
   ok: boolean;
   error?: string;
+  /** The account is already linked to this name: nothing to do. */
+  already?: boolean;
   session?: Session;
   amount?: string; // e.g. "0.000137"
   proof?: string; // text to publish (GitHub/web)
@@ -87,11 +89,14 @@ export class Legitname {
     }
     const holder = await this.chain.ownerOfHandle(handle);
     if (isZero(holder)) return { ok: false, error: `${handle}.ai is not claimed by anyone.` };
+    const existing = this.store.linkByKey(linkKey(p.platform, accountId));
     if (action === "unlink") {
-      const existing = this.store.linkByKey(linkKey(p.platform, accountId));
       if (!existing || existing.handle !== handle) {
         return { ok: false, error: `That account isn't linked to ${handle}.ai.` };
       }
+    } else if (existing && existing.handle === handle) {
+      // Already done: don't make them pay gas for a link that exists.
+      return { ok: false, already: true, error: `✅ Already linked: ${labelOf(p.platform, existing.accountLabel)} is verified for ${handle}.ai. Nothing to send.` };
     }
 
     const now = this.now();

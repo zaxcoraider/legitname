@@ -136,7 +136,7 @@ export function makeBot(p: {
       accountLabel: platform === "telegram" ? label(ctx) : account!,
       chatId: String(ctx.chat!.id),
     });
-    if (!r.ok) return ctx.reply(`❌ ${r.error}`);
+    if (!r.ok) return ctx.reply(r.already ? r.error! : `❌ ${r.error}`);
     const h = normalizeHandle(name)!;
     const what = platform === "telegram" ? `this Telegram account (${label(ctx)})`
       : platform === "tgbot" ? `the Telegram bot ${account}` : platform === "x" ? `the X account ${account}`
@@ -195,11 +195,26 @@ export function makeBot(p: {
     if (!name) {
       // Guided mode: show what can be linked.
       wizards.delete(String(ctx.chat.id));
+      // Mark what this person's name already has (known when their Telegram is linked).
+      const done = new Set<string>();
+      let known: string | undefined;
+      try {
+        const r = await p.service.check(`tg:${ctx.from!.id}`);
+        if (r.status === "verified" && r.handle) {
+          known = r.handle;
+          done.add("telegram");
+          for (const l of r.links ?? []) done.add(l.platform);
+        }
+      } catch { /* show plain buttons */ }
+      const t = (pl: string, text: string) => (done.has(pl) ? `${text} ✅` : text);
       const kb = new InlineKeyboard()
-        .text(`Telegram (${label(ctx)})`, "vp:telegram").row()
-        .text(BTN.x!, "vp:x").text(BTN.github!, "vp:github").row()
-        .text(BTN.web!, "vp:web").text(BTN.tgbot!, "vp:tgbot");
-      return ctx.reply("What do you want to link to your Agent ID?", { reply_markup: kb });
+        .text(t("telegram", `Telegram (${label(ctx)})`), "vp:telegram").row()
+        .text(t("x", BTN.x!), "vp:x").text(t("github", BTN.github!), "vp:github").row()
+        .text(t("web", BTN.web!), "vp:web").text(t("tgbot", BTN.tgbot!), "vp:tgbot");
+      const head = known
+        ? `What do you want to link to ${known}.ai?\n✅ = already linked (you can add another account).`
+        : "What do you want to link to your Agent ID?";
+      return ctx.reply(head, { reply_markup: kb });
     }
     if (!normalizeHandle(name)) return ctx.reply("Send /verify to pick with buttons, or: /verify yourname   (your Agent ID, without .ai)");
     const raw = (platformRaw ?? "telegram").toLowerCase();

@@ -146,6 +146,19 @@ describe("verification flow", () => {
     expect(chain.links).toHaveLength(1);
   });
 
+  it("an account already linked to the same name gets 'already linked', no new code", async () => {
+    const a = await startTg();
+    await svc.handleEvents([ping(BOB, "bob", a.session!.codeWei)]);
+    const again = await startTg();
+    expect(again.ok).toBe(false);
+    expect(again.already).toBe(true);
+    expect(again.error).toContain("Already linked");
+    expect(again.session).toBeUndefined();
+    // moving the account to a different name is still allowed
+    const move = await startTg("eve");
+    expect(move.ok).toBe(true);
+  });
+
   it("github: needs both the ping and the published proof", async () => {
     const r = await svc.startSession({ handle: "bob", platform: "github", accountRaw: "bob-dev", accountLabel: "bob-dev", chatId: "111" });
     expect(r.proof).toBe("legitname-verify=bob.ai");
