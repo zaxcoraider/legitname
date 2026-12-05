@@ -16,7 +16,7 @@ export const HELP = `legitname: is this really bob.ai?
 /verify yourname x <handle> — link an X account (proof goes in the bio)
 /verify yourname bot <@yourbot> — link a Telegram bot (proof goes in its About text)
 /check @user | link | name.ai — is it verified?
-/unlink — remove THIS Telegram account from its name
+/unlink — remove THIS Telegram account from its name (asks first)
 /unlink yourname telegram @user (or github / web / x / bot) — owner removes a link
 /panic — how to flag your name as compromised
 Reply to someone's message with /check to check them.`;
@@ -247,13 +247,18 @@ export function makeBot(p: {
     const [name, platformRaw, account] = (ctx.match ?? "").trim().split(/\s+/).filter(Boolean);
 
     if (!name) {
-      // This Telegram account asks to be removed: messaging from it is the proof.
+      // Removing is permanent (re-linking costs a send), so ask first: one menu tap must not wipe it.
+      let handle: string | undefined;
       try {
-        const was = await p.service.unlinkTelegramSelf(String(ctx.from!.id));
-        return ctx.reply(was ? `✅ This Telegram account is no longer linked to ${was}.ai.` : "This Telegram account isn't linked to any name.");
-      } catch {
-        return ctx.reply("Something went wrong removing the link. Please try again in a few minutes.");
-      }
+        const r = await p.service.check(`tg:${ctx.from!.id}`);
+        if (r.status === "verified" && r.handle) handle = r.handle;
+      } catch { /* fall through */ }
+      if (!handle) return ctx.reply("This Telegram account isn't linked to any name.\nTo remove another link: /unlink yourname github <user> (or telegram / web / x / bot)");
+      return ctx.reply(
+        `Remove this Telegram account (${label(ctx)}) from ${handle}.ai?\n\n` +
+          `You'll stop getting alerts for ${handle}.ai here, and linking it again needs a new send.`,
+        { reply_markup: new InlineKeyboard().text("Yes, remove it", "ul:yes").text("Cancel", "ul:no") },
+      );
     }
 
     const platform = ((platformRaw ?? "").toLowerCase() === "bot" ? "tgbot" : (platformRaw ?? "").toLowerCase());
@@ -271,6 +276,21 @@ export function makeBot(p: {
         `The BNB comes straight back. ⏳ ${p.sessionMinutes} minutes.\n` +
         `🔒 Only send this if YOU typed /unlink here.`,
     );
+  });
+
+  bot.callbackQuery(/^ul:(yes|no)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    if (ctx.chat?.type !== "private") return;
+    // Tapping removes the button so it can't be tapped twice.
+    await ctx.editMessageReplyMarkup().catch(() => {});
+    if (ctx.match[1] === "no") return ctx.reply("OK, nothing changed.");
+    try {
+      // The tapper's own id: this Telegram account asks to be removed, so tapping from it is the proof.
+      const was = await p.service.unlinkTelegramSelf(String(ctx.from.id));
+      return ctx.reply(was ? `✅ This Telegram account is no longer linked to ${was}.ai.` : "This Telegram account isn't linked to any name.");
+    } catch {
+      return ctx.reply("Something went wrong removing the link. Please try again in a few minutes.");
+    }
   });
 
   bot.command("done", async (ctx) => {
