@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import type { Address } from "viem";
 import { formatBnb, PANIC_CODE, CLEAR_CODE } from "./codes.js";
 import { normalizeHandle, normalizeAccount, isPlatform, type Platform } from "./links.js";
-import { labelOf, type CheckResult, type Legitname } from "./service.js";
+import { labelOf, profileUrl, type CheckResult, type Legitname } from "./service.js";
 
 export const HELP = `legitname: is this really bob.ai?
 
@@ -51,9 +51,13 @@ export function fmtCheck(r: CheckResult): string {
     const others = (r.links ?? [])
       .filter((l) => !(r.matched && l.platform === r.matched.platform && l.label === r.matched.label))
       .map((l) => labelOf(l.platform, l.label));
-    if (others.length) lines.push(`${r.panic ? "Linked before the warning" : r.matched ? "Also verified" : "Verified"}: ${others.join(", ")}`);
+    if (others.length) {
+      lines.push(`${r.panic ? "Linked before the warning" : r.matched ? "Also verified" : "Verified"}:`);
+      for (const o of others) lines.push(`• ${o}`);
+    }
   }
   if (r.idAgeDays != null) lines.push(`Agent ID age: ${r.idAgeDays} days`);
+  if (r.handle) lines.push(`Full profile: ${profileUrl(r.handle)}`);
   lines.push(`"Verified" means these accounts belong to this name. It is not a safety guarantee.`);
   return lines.join("\n");
 }

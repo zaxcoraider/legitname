@@ -233,7 +233,7 @@ export class Legitname {
       this.store.updateSession(s.id, { status: "done", linkTx });
       await this.say(s,
         `✅ ${labelOf(s.platform, s.accountLabel)} is now verified for ${s.handle}.ai.\n\n` +
-        `Your public profile: https://legitname.xyz/${s.handle}.ai\n` +
+        `Your public profile: ${profileUrl(s.handle)}\n` +
         `Share it so people can check you're the real ${s.handle}.ai. Link more accounts: /verify`);
     } catch (e) {
       this.store.updateSession(s.id, { status: "failed", error: (e as Error).message });
@@ -405,10 +405,19 @@ export class Legitname {
   }
 }
 
+/** How a link reads in bot messages. Written so Telegram makes each one tappable (like the website). */
 export function labelOf(p: Platform, label: string): string {
-  const name = { telegram: "Telegram", github: "GitHub", web: "Website", x: "X", tgbot: "Telegram bot" }[p];
-  return `${name} ${label}`;
+  switch (p) {
+    case "github": return `GitHub github.com/${label.replace(/^@/, "")}`;
+    case "x": return `X x.com/${label.replace(/^@/, "")}`;
+    case "web": return `Website https://${label}`;
+    case "tgbot": return `Telegram bot ${label}`;
+    default: return `Telegram ${label}`;
+  }
 }
+
+/** Public profile page on the website. */
+export const profileUrl = (handle: string) => `https://legitname.xyz/${handle}.ai`;
 
 type Query =
   | { kind: "name"; handle: string }
