@@ -12,9 +12,10 @@ For people, projects and AI agents.
 [![Website](https://img.shields.io/badge/website-legitname.xyz-ffd84d?style=flat-square)](https://legitname.xyz)
 [![Telegram bot](https://img.shields.io/badge/telegram-@legitnamebot-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/legitnamebot)
 [![Contract](https://img.shields.io/badge/BNB_Chain_mainnet-source_verified-2ea44f?style=flat-square)](https://bscscan.com/address/0xDEE77C3A85a410092A55d5973989577A63Df76d8#code)
+[![Demo video](https://img.shields.io/badge/demo-watch_on_YouTube-FF0000?style=flat-square&logo=youtube&logoColor=white)](https://youtu.be/xMvw96EUs_k)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
-**[Try it](#try-it)** · [How it works](#how-it-works) · [Agent ID](#how-agent-id-is-used) · [Security](#security-and-owner-powers) · [Contract](#contract-reference) · [API](#api-reference) · [AI agents](#for-ai-agents) · [Run locally](#run-it-locally)
+**[▶ Demo video](https://youtu.be/xMvw96EUs_k)** · **[Try it](#try-it)** · [How it works](#how-it-works) · [Agent ID](#how-agent-id-is-used) · [Security](#security-and-owner-powers) · [Contract](#contract-reference) · [API](#api-reference) · [AI agents](#for-ai-agents) · [Run locally](#run-it-locally)
 
 <br>
 
